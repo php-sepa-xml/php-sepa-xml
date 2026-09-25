@@ -196,11 +196,17 @@ class BaseTransferInformation implements TransferInformationInterface
 
     /**
      * @param int $amount amount in cents
+     *
+     * @throws InvalidArgumentException
      */
     public function __construct(int $amount, string $iban, string $name, ?string $identification = null)
     {
         if (null === $identification) {
             $identification = $name;
+        }
+
+        if ($amount < 1 || $amount > 99999999999) {
+            throw new InvalidArgumentException('Amount must be between 1 and 99999999999 cents');
         }
 
         $this->transferAmount = $amount;
