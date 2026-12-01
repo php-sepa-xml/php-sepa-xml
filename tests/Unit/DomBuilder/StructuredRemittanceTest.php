@@ -33,6 +33,22 @@ class StructuredRemittanceTest extends TestCase
     private const SCT_PAIN = 'pain.001.001.09';
     private const SDD_PAIN = 'pain.008.001.02';
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Keep these regressions fatal even without --fail-on-deprecation.
+        set_error_handler(static function (int $severity, string $message, string $file, int $line): void {
+            throw new \ErrorException($message, 0, $severity, $file, $line);
+        }, E_DEPRECATED | E_USER_DEPRECATED);
+    }
+
+    protected function tearDown(): void
+    {
+        restore_error_handler();
+        parent::tearDown();
+    }
+
     public function testSCTEmitsScorStructuredRemittanceWithoutIssuer(): void
     {
         $xpath = $this->sctXpath(function (CustomerCreditTransferInformation $t): void {
@@ -138,6 +154,44 @@ class StructuredRemittanceTest extends TestCase
             'Invoice 42',
             $xpath->evaluate('string(//ns:DrctDbtTxInf/ns:RmtInf/ns:Ustrd)')
         );
+    }
+
+    /**
+     * @dataProvider absentRemittanceProvider
+     */
+    public function testSCTOmitsRemittanceWhenOptionalValuesAreAbsent(?string $value): void
+    {
+        $xpath = $this->sctXpath(function (CustomerCreditTransferInformation $transfer) use ($value): void {
+            if ($value !== null) {
+                $transfer->setCreditorReference($value);
+                $transfer->setRemittanceInformation($value);
+            }
+        });
+
+        $this->assertSame(0, $xpath->query('//ns:CdtTrfTxInf/ns:RmtInf')->length);
+    }
+
+    /**
+     * @dataProvider absentRemittanceProvider
+     */
+    public function testSDDOmitsRemittanceWhenOptionalValuesAreAbsent(?string $value): void
+    {
+        $xpath = $this->sddXpath(function (CustomerDirectDebitTransferInformation $transfer) use ($value): void {
+            if ($value !== null) {
+                $transfer->setCreditorReference($value);
+                $transfer->setRemittanceInformation($value);
+            }
+        });
+
+        $this->assertSame(0, $xpath->query('//ns:DrctDbtTxInf/ns:RmtInf')->length);
+    }
+
+    public static function absentRemittanceProvider(): iterable
+    {
+        return [
+            'unset fields' => [null],
+            'empty strings' => [''],
+        ];
     }
 
     private function sctXpath(callable $configureTransfer): \DOMXPath
