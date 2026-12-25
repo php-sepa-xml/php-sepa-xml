@@ -256,6 +256,42 @@ class CustomerDirectDebitFacadeTest extends TestCase
         $this->assertTrue($this->dom->schemaValidate(XSD_DIR . $schema . '.xsd'));
     }
 
+    /**
+     * @dataProvider provideSchema
+     */
+    public function testEmptyDebtorAddressLinesAreSkipped(string $schema): void
+    {
+        $directDebit = TransferFileFacadeFactory::createDirectDebit('test123', 'Me', $schema);
+        $directDebit->addPaymentInfo('firstPayment', [
+            'id' => 'firstPayment',
+            'creditorName' => 'My Company',
+            'creditorAccountIBAN' => 'FI1350001540000056',
+            'creditorAgentBIC' => 'PSSTFRPPMON',
+            'seqType' => PaymentInformation::S_ONEOFF,
+            'creditorId' => 'DE21WVM1234567890',
+        ]);
+        $directDebit->addTransfer('firstPayment', [
+            'amount' => 500,
+            'debtorIban' => 'FI1350001540000056',
+            'debtorBic' => 'OKOYFIHH',
+            'debtorName' => 'Their Company',
+            'debtorMandate' => 'AB12345',
+            'debtorMandateSignDate' => '13.10.2012',
+            'remittanceInformation' => 'Purpose of this direct debit',
+            'debtorCountry' => 'DE',
+            'debtorAdrLine' => ['Main Street 1', ''],
+        ]);
+
+        $this->dom->loadXML($directDebit->asXML());
+        $xpath = new \DOMXPath($this->dom);
+        $xpath->registerNamespace('ns', sprintf('urn:iso:std:iso:20022:tech:xsd:%s', $schema));
+        $lines = $xpath->query('//ns:DrctDbtTxInf/ns:Dbtr/ns:PstlAdr/ns:AdrLine');
+
+        $this->assertSame(1, $lines->length);
+        $this->assertSame('Main Street 1', $lines->item(0)->textContent);
+        $this->assertSame([], $directDebit->getSchemaValidationErrors());
+    }
+
     public static function provideSchema(): iterable
     {
         return [

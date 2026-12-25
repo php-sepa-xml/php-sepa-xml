@@ -449,6 +449,54 @@ class CustomerCreditTransferDomBuilderTest extends TestCase
         );
     }
 
+    /**
+     * @dataProvider addressLineProvider
+     *
+     * @param string|array<string|null> $postalAddress
+     * @param string[]                  $expectedLines
+     */
+    public function testEmptyAddressLinesAreSkipped(string $painFormat, $postalAddress, array $expectedLines): void
+    {
+        $builder = new CustomerCreditTransferDomBuilder($painFormat);
+        $transferFile = new CustomerCreditTransferFile(new GroupHeader('MSG', 'Init'));
+        $payment = $this->newValidPayment();
+        $transferFile->addPaymentInformation($payment);
+        $transfer = new CustomerCreditTransferInformation(100, 'DE40500105174181777145', 'Bob');
+        $transfer->setBic('DEUTDEFF');
+        $transfer->setPostalAddress($postalAddress);
+        $payment->addTransfer($transfer);
+        $transferFile->accept($builder);
+
+        $xpath = $this->xpath($this->asDoc($builder), $painFormat);
+
+        $lines = [];
+        foreach ($xpath->query('//ns:CdtTrfTxInf/ns:Cdtr/ns:PstlAdr/ns:AdrLine') as $line) {
+            $lines[] = $line->textContent;
+        }
+
+        $this->assertSame($expectedLines, $lines);
+        $this->assertSame($expectedLines === [] ? 0 : 1, $xpath->query('//ns:CdtTrfTxInf/ns:Cdtr/ns:PstlAdr')->length);
+        $this->assertSame([], $builder->getSchemaValidationErrors());
+    }
+
+    public static function addressLineProvider(): iterable
+    {
+        $addresses = [
+            'empty line last' => [['Main Street 1', ''], ['Main Street 1']],
+            'null line last' => [['Main Street 1', null], ['Main Street 1']],
+            'empty line first' => [['', 'Main Street 1'], ['Main Street 1']],
+            'only empty lines' => [['', null], []],
+            'string' => ['Main Street 1', ['Main Street 1']],
+            'empty string' => ['', []],
+        ];
+
+        foreach (['pain.001.001.03', 'pain.001.001.09', 'pain.001.002.03', 'pain.001.003.03'] as $painFormat) {
+            foreach ($addresses as $name => [$postalAddress, $expectedLines]) {
+                yield $painFormat . ' ' . $name => [$painFormat, $postalAddress, $expectedLines];
+            }
+        }
+    }
+
     public static function painProvider(): iterable
     {
         return [
