@@ -62,6 +62,14 @@ abstract class BaseCustomerTransferFileFacade implements CustomerTransferFileFac
      */
     private $renderedXml;
 
+    /**
+     * @var array<string, true> Names of the payments already handed to the
+     *                          transfer file. A render that throws leaves them
+     *                          attached, so the next attempt must not attach
+     *                          them again.
+     */
+    private $attachedPayments = [];
+
     public function __construct(TransferFileInterface $transferFile, BaseDomBuilder $domBuilder)
     {
         $this->transferFile = $transferFile;
@@ -166,8 +174,12 @@ abstract class BaseCustomerTransferFileFacade implements CustomerTransferFileFac
             return;
         }
 
-        foreach ($this->payments as $payment) {
+        foreach ($this->payments as $paymentName => $payment) {
+            if (isset($this->attachedPayments[$paymentName])) {
+                continue;
+            }
             $this->transferFile->addPaymentInformation($payment);
+            $this->attachedPayments[$paymentName] = true;
         }
         $this->transferFile->accept($this->domBuilder);
         $this->renderedXml = $this->domBuilder->asXml();

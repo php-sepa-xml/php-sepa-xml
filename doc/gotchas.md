@@ -60,6 +60,8 @@ Three different identifiers travel with each transfer; they're not interchangeab
 
 After the first call to `asXML()` or `asDOC()` the facade is frozen: subsequent `addPaymentInfo` / `addTransfer` calls throw `\LogicException`. Subsequent `asXML()` calls return a cached string. If you need to amend the output, build a new facade rather than reusing one.
 
+A render that throws, for example an `InvalidTransferFileConfiguration` from validation, doesn't freeze the facade. Fix the input and call `asXML()` again: each payment is still written once.
+
 ## `MsgId` is a bank-side duplicate-submission key
 
 Banks use the `<MsgId>` value to detect re-submission of the same file. Two files with the same `MsgId` submitted to the same bank on the same day may have one silently dropped. Use a timestamp or a unique reference per submission rather than a hard-coded constant.
