@@ -307,6 +307,50 @@ class CustomerDirectDebitTransferDomBuilderTest extends TestCase
         }
     }
 
+    /**
+     * @dataProvider sddStpVariantProvider
+     */
+    public function testOriginalDebtorIbanIsRenderedForVariants2And3(string $painFormat): void
+    {
+        $xpath = $this->renderWithAmendments(function ($transfer): void {
+            $transfer->setAmendedDebtorAccount(true);
+            $transfer->setOriginalDebtorIban('DE11520513735120710131');
+            $transfer->setOriginalMandateId('OLD-MANDATE-42');
+        }, $painFormat);
+
+        $this->assertTrue($xpath->document->schemaValidate(XSD_DIR . $painFormat . '.xsd'));
+        $this->assertSame(
+            'DE11520513735120710131',
+            $xpath->evaluate('string(//ns:AmdmntInfDtls/ns:OrgnlDbtrAcct/ns:Id/ns:IBAN)')
+        );
+        $this->assertSame(0, $xpath->query('//ns:AmdmntInfDtls//ns:Othr')->length);
+    }
+
+    /**
+     * @dataProvider sddStpVariantProvider
+     */
+    public function testAmendedDebtorAccountWithoutOriginalIbanThrowsForVariants2And3(string $painFormat): void
+    {
+        $this->expectException(\Digitick\Sepa\Exception\InvalidTransferFileConfiguration::class);
+        $this->expectExceptionMessage($painFormat . ' requires the original debtor IBAN');
+
+        $this->renderWithAmendments(function ($transfer): void {
+            $transfer->setAmendedDebtorAccount(true);
+        }, $painFormat);
+    }
+
+    /**
+     * @dataProvider sddStpVariantProvider
+     */
+    public function testOriginalMandateIdAloneIsValidForVariants2And3(string $painFormat): void
+    {
+        $xpath = $this->renderWithAmendments(function ($transfer): void {
+            $transfer->setOriginalMandateId('OLD-MANDATE-42');
+        }, $painFormat);
+
+        $this->assertTrue($xpath->document->schemaValidate(XSD_DIR . $painFormat . '.xsd'));
+    }
+
     public function testNoAmendmentsSuppressesAmdmntInd(): void
     {
         $xpath = $this->renderWithAmendments(function ($transfer): void {

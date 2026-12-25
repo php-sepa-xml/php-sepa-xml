@@ -23,6 +23,7 @@
 
 namespace Digitick\Sepa\DomBuilder;
 
+use Digitick\Sepa\Exception\InvalidTransferFileConfiguration;
 use Digitick\Sepa\GroupHeader;
 use Digitick\Sepa\PaymentInformation;
 use Digitick\Sepa\TransferFile\TransferFileInterface;
@@ -278,22 +279,46 @@ class CustomerDirectDebitTransferDomBuilder extends BaseDomBuilder
             }
 
             if ($transactionInformation->hasAmendedDebtorAccount() || $transactionInformation->getOriginalDebtorIban() !== null) {
-                $originalDebtorAccount = $this->createElement('OrgnlDbtrAcct');
-                $identification = $this->createElement('Id');
-                $other = $this->createElement('Othr');
-                // Same Mandate New Debtor Account
-                $id = $this->createElement('Id', 'SMNDA');
-
-                $other->appendChild($id);
-                $identification->appendChild($other);
-                $originalDebtorAccount->appendChild($identification);
-                $amendmentInformationDetails->appendChild($originalDebtorAccount);
+                $amendmentInformationDetails->appendChild($this->getOriginalDebtorAccountElement($transactionInformation));
             }
 
             $mandateRelatedInformation->appendChild($amendmentInformationDetails);
         }
 
         $this->currentPayment->appendChild($directDebitTransactionInformation);
+    }
+
+    /**
+     * Variants 2 and 3 only accept the original IBAN in OrgnlDbtrAcct. The other
+     * formats get the SMNDA (Same Mandate New Debtor Account) code.
+     *
+     * @throws InvalidTransferFileConfiguration when the format needs the original IBAN and it isn't set.
+     */
+    private function getOriginalDebtorAccountElement(CustomerDirectDebitTransferInformation $transactionInformation): \DOMElement
+    {
+        $originalDebtorAccount = $this->createElement('OrgnlDbtrAcct');
+
+        if (in_array($this->messageFormat->getVariant(), [2, 3], true)) {
+            $originalIban = $transactionInformation->getOriginalDebtorIban();
+            if ($originalIban === null) {
+                throw new InvalidTransferFileConfiguration(sprintf(
+                    '%s requires the original debtor IBAN when the debtor account is amended, set it via setOriginalDebtorIban (EndToEndId: %s)',
+                    $this->messageFormat->getMessageName(),
+                    $transactionInformation->getEndToEndIdentification()
+                ));
+            }
+            $originalDebtorAccount->appendChild($this->getIbanElement($originalIban));
+
+            return $originalDebtorAccount;
+        }
+
+        $other = $this->createElement('Othr');
+        $other->appendChild($this->createElement('Id', 'SMNDA'));
+        $identification = $this->createElement('Id');
+        $identification->appendChild($other);
+        $originalDebtorAccount->appendChild($identification);
+
+        return $originalDebtorAccount;
     }
 
     /**

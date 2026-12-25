@@ -47,7 +47,7 @@ Inherited from `BaseTransferInformation`.
 When a mandate has been amended (e.g. debtor account changed), emit the `<AmdmntInd>true</AmdmntInd>` block by combining:
 
 - `setAmendedDebtorAccount(bool $status)` — flags the debtor account itself was amended.
-- `setOriginalDebtorIban(string $originalDebtorIban)` — the previous IBAN, emitted under `<OrgnlDbtrAcct>`.
+- `setOriginalDebtorIban(string $originalDebtorIban)` — the previous IBAN. `pain.008.002.02` and `pain.008.003.02` emit it under `<OrgnlDbtrAcct>` and require it when the debtor account is amended; the other formats emit the code `SMNDA` there instead.
 - `setOriginalMandateId(string $originalMandateId)` — the previous mandate reference, emitted under `<OrgnlMndtId>`.
 
 `hasAmendments(): bool` and `hasAmendedDebtorAccount(): bool` report whether the corresponding setters have been called.
