@@ -62,6 +62,12 @@ After the first call to `asXML()` or `asDOC()` the facade is frozen: subsequent 
 
 A render that throws, for example an `InvalidTransferFileConfiguration` from validation, doesn't freeze the facade. Fix the input and call `asXML()` again: each payment is still written once.
 
+## A DomBuilder builds one document
+
+If you use a DomBuilder directly instead of through a facade, use a new one for every `accept()`. Each call adds a complete payment initiation to the same document, so accepting a second transfer file, or the same file a second time, gives a document with two of them. Banks reject that, and `validateSchema()` returns `false` for it.
+
+The same applies after an exception: a render that throws part-way leaves what it had built in the DomBuilder. Create a new DomBuilder before you try again. The facades handle this for you.
+
 ## `MsgId` is a bank-side duplicate-submission key
 
 Banks use the `<MsgId>` value to detect re-submission of the same file. Two files with the same `MsgId` submitted to the same bank on the same day may have one silently dropped. Use a timestamp or a unique reference per submission rather than a hard-coded constant.

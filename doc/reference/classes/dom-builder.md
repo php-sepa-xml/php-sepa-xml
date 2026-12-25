@@ -85,6 +85,10 @@ The visitor entry points. You rarely call these — they're invoked by `Transfer
 
 Helper that returns a properly wrapped `<IBAN>` element. Exposed because some subclasses need to splice IBANs into custom blocks.
 
+## One document per DomBuilder
+
+A DomBuilder is single-use. Every `$transferFile->accept($domBuilder)` adds a payment initiation to the same document, so create a new DomBuilder for each file and after any render that threw. See [Gotchas](../../gotchas.md#a-dombuilder-builds-one-document).
+
 ## Concrete subclasses
 
 `CustomerCreditTransferDomBuilder` and `CustomerDirectDebitTransferDomBuilder` differ only in which XML namespace / root element they write and which visit methods accept which transfer types. Don't subclass these unless you really need a new transfer type; the constants and element naming are version-tied.
