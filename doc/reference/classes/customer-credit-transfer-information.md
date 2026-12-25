@@ -56,7 +56,7 @@ Structured remittance reference (`<RmtInf><Strd><CdtrRefInf>`). Setting this typ
 
 ### Address setters
 
-`setCountry`, `setPostCode`, `setTownName`, `setStreetName`, `setBuildingNumber`, `setFloorNumber`, `setPostalAddress`. Emit `<CdtrPstlAdr>`. See [Addresses](../../guides/addresses.md) — fill the whole cascade or none of it.
+`setCountry`, `setPostCode`, `setTownName`, `setStreetName`, `setBuildingNumber`, `setFloorNumber`, `setPostalAddress`. Emit `<CdtrPstlAdr>`. See [Addresses](../../guides/addresses.md) — fill the whole cascade or none of it, and see there [which values count as not set](../../guides/addresses.md#which-values-count-as-not-set).
 
 ### `getCreditorName(): string`
 

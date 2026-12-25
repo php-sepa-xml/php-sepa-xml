@@ -273,7 +273,7 @@ class BaseTransferInformation implements TransferInformationInterface
     {
         $serviceLevelCode = strtoupper($serviceLevelCode);
         if (!in_array($serviceLevelCode, ['SEPA'])) {
-            throw new InvalidArgumentException("Invalid Local Instrument Code: $serviceLevelCode");
+            throw new InvalidArgumentException("Invalid Service Level Code: $serviceLevelCode");
         }
         $this->serviceLevelCode = $serviceLevelCode;
     }

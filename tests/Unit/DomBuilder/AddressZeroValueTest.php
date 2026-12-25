@@ -223,6 +223,74 @@ class AddressZeroValueTest extends TestCase
         $this->assertSame(0, $this->xpath($builder)->query('//ns:PstlAdr')->length);
     }
 
+    /**
+     * @dataProvider allCreditTransferFormats
+     */
+    public function testCreditTransferZeroValuesInEverySupportedFormat(string $painFormat): void
+    {
+        $builder = $this->renderCreditTransfer($painFormat, function (CustomerCreditTransferInformation $transfer): void {
+            $this->setAllStructuredFields($transfer, '0');
+            $transfer->setCountry('DE');
+            $transfer->setPostalAddress(['0', 'Main Street 1']);
+        }, function (PaymentInformation $payment): void {
+            $this->setAllOriginFields($payment, '0');
+            $payment->setOriginCountry('AT');
+        });
+
+        $this->assertSame([], $builder->getSchemaValidationErrors());
+        $this->assertSame(
+            $this->expectedAddress($painFormat, 'pain.001.001.09', 'DE', ['0', 'Main Street 1']),
+            $this->address($builder, '//ns:CdtTrfTxInf/ns:Cdtr')
+        );
+        $this->assertSame(
+            $this->expectedAddress($painFormat, null, 'AT', []),
+            $this->address($builder, '//ns:PmtInf/ns:Dbtr')
+        );
+    }
+
+    /**
+     * @dataProvider allDirectDebitFormats
+     */
+    public function testDirectDebitZeroValuesInEverySupportedFormat(string $painFormat): void
+    {
+        $builder = $this->renderDirectDebit($painFormat, function (CustomerDirectDebitTransferInformation $transfer): void {
+            $this->setAllStructuredFields($transfer, '0');
+            $transfer->setCountry('DE');
+            $transfer->setPostalAddress(['0', 'Main Street 1']);
+        }, function (PaymentInformation $payment): void {
+            $this->setAllOriginFields($payment, '0');
+            $payment->setOriginCountry('AT');
+        });
+
+        $this->assertSame([], $builder->getSchemaValidationErrors());
+        $this->assertSame(
+            $this->expectedAddress($painFormat, 'pain.008.001.08', 'DE', ['0', 'Main Street 1']),
+            $this->address($builder, '//ns:DrctDbtTxInf/ns:Dbtr')
+        );
+        $this->assertSame(
+            $this->expectedAddress($painFormat, null, 'AT', []),
+            $this->address($builder, '//ns:PmtInf/ns:Cdtr')
+        );
+    }
+
+    public static function allCreditTransferFormats(): iterable
+    {
+        foreach (['03', '04', '05', '06', '07', '08', '09', '10', '11', '12', '13'] as $version) {
+            yield 'pain.001.001.' . $version => ['pain.001.001.' . $version];
+        }
+        yield 'pain.001.002.03' => ['pain.001.002.03'];
+        yield 'pain.001.003.03' => ['pain.001.003.03'];
+    }
+
+    public static function allDirectDebitFormats(): iterable
+    {
+        foreach (['02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'] as $version) {
+            yield 'pain.008.001.' . $version => ['pain.008.001.' . $version];
+        }
+        yield 'pain.008.002.02' => ['pain.008.002.02'];
+        yield 'pain.008.003.02' => ['pain.008.003.02'];
+    }
+
     public static function creditTransferFormats(): iterable
     {
         foreach (['09', '10', '11', '12', '13'] as $version) {
@@ -261,6 +329,36 @@ class AddressZeroValueTest extends TestCase
         $payment->setOriginPostCode($value);
         $payment->setOriginTownName($value);
         $payment->setOriginCountry($value);
+    }
+
+    /**
+     * The address a party gets when every structured field is '0'.
+     *
+     * The 002 and 003 variants only take the country and address lines. The
+     * floor is written from $firstFormatWithFloor on, and never for the originator.
+     *
+     * @param string[] $addressLines
+     *
+     * @return array<int, array{string, string}>
+     */
+    private function expectedAddress(string $painFormat, ?string $firstFormatWithFloor, string $country, array $addressLines): array
+    {
+        $fields = [];
+        if (preg_match('/^pain\.00[18]\.001\./', $painFormat) === 1) {
+            $fields[] = ['StrtNm', '0'];
+            $fields[] = ['BldgNb', '0'];
+            if ($firstFormatWithFloor !== null && strcmp($painFormat, $firstFormatWithFloor) >= 0) {
+                $fields[] = ['Flr', '0'];
+            }
+            $fields[] = ['PstCd', '0'];
+            $fields[] = ['TwnNm', '0'];
+        }
+        $fields[] = ['Ctry', $country];
+        foreach ($addressLines as $addressLine) {
+            $fields[] = ['AdrLine', $addressLine];
+        }
+
+        return $fields;
     }
 
     private function renderCreditTransfer(
