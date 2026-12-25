@@ -44,10 +44,6 @@ class CustomerCreditTransferDomBuilder extends BaseDomBuilder
      */
     public function visitTransferFile(TransferFileInterface $transferFile): void
     {
-        // Start from an empty document: a previous render that threw half-way leaves its nodes behind.
-        while ($this->root->firstChild !== null) {
-            $this->root->removeChild($this->root->firstChild);
-        }
         $this->currentTransfer = $this->doc->createElement('CstmrCdtTrfInitn');
         $this->root->appendChild($this->currentTransfer);
     }

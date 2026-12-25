@@ -2,11 +2,19 @@
 
 namespace Digitick\Sepa\Tests\Unit\TransferFile\Facade;
 
+use Digitick\Sepa\DomBuilder\CustomerCreditTransferDomBuilder;
+use Digitick\Sepa\DomBuilder\CustomerDirectDebitTransferDomBuilder;
 use Digitick\Sepa\Exception\InvalidTransferFileConfiguration;
+use Digitick\Sepa\GroupHeader;
 use Digitick\Sepa\PaymentInformation;
+use Digitick\Sepa\TransferFile\CustomerCreditTransferFile;
+use Digitick\Sepa\TransferFile\CustomerDirectDebitTransferFile;
 use Digitick\Sepa\TransferFile\Facade\BaseCustomerTransferFileFacade;
+use Digitick\Sepa\TransferFile\Facade\CustomerCreditFacade;
 use Digitick\Sepa\TransferFile\Factory\TransferFileFacadeFactory;
+use Digitick\Sepa\TransferInformation\CustomerCreditTransferInformation;
 use Digitick\Sepa\TransferInformation\CustomerDirectDebitTransferInformation;
+use Digitick\Sepa\TransferInformation\TransferInformationInterface;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -57,6 +65,99 @@ class FacadeRetryAfterFailedRenderTest extends TestCase
         $this->assertRenderedOnce($credit, 1, 1, '5.00');
     }
 
+    public function testCustomerCreditRetryAfterTheDomBuilderThrewLeavesNoHalfBuiltDocument(): void
+    {
+        $domBuilder = new class ('pain.001.001.09') extends CustomerCreditTransferDomBuilder {
+            /** @var bool */
+            public $fail = true;
+
+            public function visitTransferInformation(TransferInformationInterface $transactionInformation): void
+            {
+                if ($this->fail) {
+                    throw new \RuntimeException('Failed half-way');
+                }
+                parent::visitTransferInformation($transactionInformation);
+            }
+        };
+        $credit = new CustomerCreditFacade(new CustomerCreditTransferFile(new GroupHeader('test123', 'Me')), $domBuilder);
+        $credit->addPaymentInfo('firstPayment', $this->creditPaymentInfo('firstPayment'));
+        $credit->addTransfer('firstPayment', $this->creditTransfer(500));
+
+        try {
+            $credit->asXML();
+            $this->fail('The render should have failed');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('Failed half-way', $exception->getMessage());
+        }
+
+        $domBuilder->fail = false;
+
+        $this->assertRenderedOnce($credit, 1, 1, '5.00');
+    }
+
+    public function testFailedRenderKeepsOtherNodesOfTheDocumentRoot(): void
+    {
+        $domBuilder = new class ('pain.001.001.09') extends CustomerCreditTransferDomBuilder {
+            /** @var bool */
+            public $fail = true;
+
+            public function visitTransferInformation(TransferInformationInterface $transactionInformation): void
+            {
+                if ($this->fail) {
+                    throw new \RuntimeException('Failed half-way');
+                }
+                parent::visitTransferInformation($transactionInformation);
+            }
+        };
+        $root = $domBuilder->asDoc()->documentElement;
+        $root->appendChild($domBuilder->asDoc()->createComment('kept'));
+        $credit = new CustomerCreditFacade(new CustomerCreditTransferFile(new GroupHeader('test123', 'Me')), $domBuilder);
+        $credit->addPaymentInfo('firstPayment', $this->creditPaymentInfo('firstPayment'));
+        $credit->addTransfer('firstPayment', $this->creditTransfer(500));
+
+        try {
+            $credit->asXML();
+            $this->fail('The render should have failed');
+        } catch (\RuntimeException $exception) {
+        }
+        $domBuilder->fail = false;
+
+        $this->assertStringContainsString('<!--kept-->', $credit->asXML());
+        $this->assertSame(1, substr_count($credit->asXML(), '<CstmrCdtTrfInitn>'));
+    }
+
+    /**
+     * The DomBuilders themselves are not changed: nodes a caller put under the
+     * document root before the transfer file is accepted stay in the document.
+     */
+    public function testDomBuildersKeepNodesAddedToTheDocumentRootBeforeAccept(): void
+    {
+        $payment = new PaymentInformation('pay1', 'DE88500105173441451911', 'DEUTDEFFXXX', 'Origin');
+        $payment->addTransfer(new CustomerCreditTransferInformation(100, 'DE40500105174181777145', 'Creditor'));
+        $file = new CustomerCreditTransferFile(new GroupHeader('MSG', 'Acme'));
+        $file->addPaymentInformation($payment);
+        $creditBuilder = new CustomerCreditTransferDomBuilder('pain.001.001.09');
+        $creditBuilder->asDoc()->documentElement->appendChild($creditBuilder->asDoc()->createComment('kept'));
+        $file->accept($creditBuilder);
+
+        $this->assertStringContainsString('<!--kept-->', $creditBuilder->asXml());
+
+        $payment = new PaymentInformation('pay1', 'DE88500105173441451911', 'DEUTDEFFXXX', 'Origin');
+        $payment->setSequenceType(PaymentInformation::S_ONEOFF);
+        $payment->setCreditorId('DE67ZZZ00000123456');
+        $transfer = new CustomerDirectDebitTransferInformation(100, 'DE40500105174181777145', 'Debtor');
+        $transfer->setMandateId('M1');
+        $transfer->setMandateSignDate(new \DateTimeImmutable('2022-05-15'));
+        $payment->addTransfer($transfer);
+        $file = new CustomerDirectDebitTransferFile(new GroupHeader('MSG', 'Acme'));
+        $file->addPaymentInformation($payment);
+        $debitBuilder = new CustomerDirectDebitTransferDomBuilder('pain.008.001.08');
+        $debitBuilder->asDoc()->documentElement->appendChild($debitBuilder->asDoc()->createComment('kept'));
+        $file->accept($debitBuilder);
+
+        $this->assertStringContainsString('<!--kept-->', $debitBuilder->asXml());
+    }
+
     public function testDirectDebitRetryAfterFailedRenderWritesEachPaymentOnce(): void
     {
         $directDebit = TransferFileFacadeFactory::createDirectDebit('test123', 'Me', 'pain.008.001.08');
@@ -85,7 +186,7 @@ class FacadeRetryAfterFailedRenderTest extends TestCase
         $this->assertRenderedOnce($directDebit, 1, 1, '5.00');
     }
 
-    public function testDirectDebitRetryAfterTheDomBuilderThrewStartsFromAnEmptyDocument(): void
+    public function testDirectDebitRetryAfterTheDomBuilderThrewLeavesNoHalfBuiltDocument(): void
     {
         // In pain.008.003.02 an amended debtor account without the original IBAN is only rejected
         // by the DomBuilder, after the group header and the payment were already written.

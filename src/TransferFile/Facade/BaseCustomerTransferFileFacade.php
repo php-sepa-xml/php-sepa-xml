@@ -181,7 +181,21 @@ abstract class BaseCustomerTransferFileFacade implements CustomerTransferFileFac
             $this->transferFile->addPaymentInformation($payment);
             $this->attachedPayments[$paymentName] = true;
         }
-        $this->transferFile->accept($this->domBuilder);
+        $root = $this->domBuilder->asDoc()->documentElement;
+        $nodesBefore = iterator_to_array($root->childNodes, false);
+
+        try {
+            $this->transferFile->accept($this->domBuilder);
+        } catch (\Throwable $exception) {
+            // Take out what a render that failed half-way has built, so the next attempt doesn't add to it.
+            foreach (iterator_to_array($root->childNodes, false) as $node) {
+                if (!in_array($node, $nodesBefore, true)) {
+                    $root->removeChild($node);
+                }
+            }
+
+            throw $exception;
+        }
         $this->renderedXml = $this->domBuilder->asXml();
         $this->rendered = true;
     }
