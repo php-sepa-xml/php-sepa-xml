@@ -21,7 +21,12 @@ class CustomerCreditFacade extends BaseCustomerTransferFileFacade
      *     debtorAccountIBAN: string,
      *     debtorAgentBIC?: string,
      *     dueDate?: string|DateTimeInterface,
-     *     batchBooking?: bool
+     *     batchBooking?: bool,
+     *     debtorStreetName?: string|null,
+     *     debtorBuildingNumber?: string|null,
+     *     debtorPostCode?: string|null,
+     *     debtorTownName?: string|null,
+     *     debtorCountry?: string|null,
      * } $paymentInformation
      * @throws InvalidArgumentException
      * @return PaymentInformation
@@ -43,6 +48,22 @@ class CustomerCreditFacade extends BaseCustomerTransferFileFacade
         $payment->setBatchBooking($paymentInformation['batchBooking'] ?? false);
         $payment->setDueDate($this->createDueDateFromPaymentInformation($paymentInformation));
 
+        if (isset($paymentInformation['debtorStreetName'])) {
+            $payment->setOriginStreetName($paymentInformation['debtorStreetName']);
+        }
+        if (isset($paymentInformation['debtorBuildingNumber'])) {
+            $payment->setOriginBuildingNumber($paymentInformation['debtorBuildingNumber']);
+        }
+        if (isset($paymentInformation['debtorPostCode'])) {
+            $payment->setOriginPostCode($paymentInformation['debtorPostCode']);
+        }
+        if (isset($paymentInformation['debtorTownName'])) {
+            $payment->setOriginTownName($paymentInformation['debtorTownName']);
+        }
+        if (isset($paymentInformation['debtorCountry'])) {
+            $payment->setOriginCountry($paymentInformation['debtorCountry']);
+        }
+
         $this->payments[$paymentName] = $payment;
 
         return $payment;
@@ -63,12 +84,14 @@ class CustomerCreditFacade extends BaseCustomerTransferFileFacade
      *     postCode?: string,
      *     townName?: string,
      *     streetName?: string,
-     *     debtorAdrLine?: string,
      *     buildingNumber?: string,
      *     floorNumber?: string,
      *     debtorCountry?: string,
-     *     debtorAdrLine?: string,
-     * } $transferInformation
+     *     debtorAdrLine?: string|string[],
+     *     creditorCountry?: string,
+     *     creditorAdrLine?: string|string[],
+     * } $transferInformation creditorCountry and creditorAdrLine set the creditor's address. debtorCountry and
+     *                        debtorAdrLine are deprecated aliases for them; they do not affect the debtor.
      * @return CustomerCreditTransferInformation
      * @throws InvalidArgumentException
      */
@@ -134,11 +157,14 @@ class CustomerCreditFacade extends BaseCustomerTransferFileFacade
             $transfer->setFloorNumber($transferInformation['floorNumber']);
         }
 
-        if (isset($transferInformation['debtorCountry'])) {
-            $transfer->setCountry($transferInformation['debtorCountry']);
+        // debtorCountry and debtorAdrLine are misnamed aliases, kept for backwards compatibility.
+        $creditorCountry = $transferInformation['creditorCountry'] ?? $transferInformation['debtorCountry'] ?? null;
+        if ($creditorCountry !== null) {
+            $transfer->setCountry($creditorCountry);
         }
-        if (isset($transferInformation['debtorAdrLine'])) {
-            $transfer->setPostalAddress($transferInformation['debtorAdrLine']);
+        $creditorAdrLine = $transferInformation['creditorAdrLine'] ?? $transferInformation['debtorAdrLine'] ?? null;
+        if ($creditorAdrLine !== null) {
+            $transfer->setPostalAddress($creditorAdrLine);
         }
 
         $this->payments[$paymentName]->addTransfer($transfer);
