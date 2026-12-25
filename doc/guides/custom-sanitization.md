@@ -1,6 +1,6 @@
 ---
 title: "Custom String Sanitization"
-description: "Override or disable the default string sanitiser applied before XML output."
+description: "Override or disable the default string sanitiser applied when text fields are set."
 ---
 
 # Custom String Sanitization
@@ -9,9 +9,9 @@ description: "Override or disable the default string sanitiser applied before XM
 >
 > - **Use this when:** the default SEPA character-set sanitiser doesn't match your bank's expectations.
 > - **Key types:** `Digitick\Sepa\Util\Sanitizer`, `StringHelper`.
-> - **Output:** process-global side effect applied to every subsequent DOM write.
+> - **Output:** process-global side effect applied to every sanitised field set afterwards.
 
-By default, this package sanitizes strings using an internal helper method — `StringHelper::sanitizeString()` — to ensure safe and valid output for SEPA XML.
+By default, this package sanitizes names, remittance information and other text fields with an internal helper method, `StringHelper::sanitizeString()`. This happens in the constructors and setters, not when the XML is built. Identifiers such as the message ID, IBAN and BIC are not sanitized; see [Which fields are sanitised](../reference/classes/sanitizer.md#which-fields-are-sanitised) for the full list.
 If the default sanitization doesn't suit your needs, you can override it globally using the `Sanitizer::setSanitizer()` method.
 
 > ℹ️ **Version note**
@@ -20,7 +20,7 @@ If the default sanitization doesn't suit your needs, you can override it globall
 
 > ⚠️ **Gotcha**
 >
-> The sanitiser is **global, static state**. Installing a custom callback affects every subsequent DOM write in the process — call `Sanitizer::resetSanitizer()` at the end of short-lived scripts and tests. See [Gotchas: character set](../gotchas.md#character-set-iso-20022-has-a-sepa-approved-subset).
+> The sanitiser is **global, static state**. Installing a custom callback affects every sanitised field set afterwards in the process, but not values that are already set. Install it before you create the group header, payments and transfers, and call `Sanitizer::resetSanitizer()` at the end of short-lived scripts and tests. See [Gotchas: character set](../gotchas.md#character-set-iso-20022-has-a-sepa-approved-subset).
 
 ## Example: Custom Sanitization
 ```php
