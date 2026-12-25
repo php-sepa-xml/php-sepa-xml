@@ -77,6 +77,69 @@ class CustomerCreditTransferDomBuilderTest extends TestCase
         }
     }
 
+    /**
+     * @dataProvider painProviderV9Plus
+     */
+    public function testDebtorAddressIsRenderedBetweenNameAndId(string $painFormat): void
+    {
+        $builder = $this->buildWithOriginAddress($painFormat);
+
+        $this->assertSame([], $builder->getSchemaValidationErrors());
+
+        $xpath = $this->xpath($this->asDoc($builder), $painFormat);
+        $this->assertSame(
+            ['Nm', 'PstlAdr', 'Id'],
+            $this->childNames($xpath, '//ns:PmtInf/ns:Dbtr')
+        );
+        $this->assertSame(
+            ['StrtNm', 'BldgNb', 'PstCd', 'TwnNm', 'Ctry'],
+            $this->childNames($xpath, '//ns:PmtInf/ns:Dbtr/ns:PstlAdr')
+        );
+        $this->assertSame('Vienna', $xpath->evaluate('string(//ns:PmtInf/ns:Dbtr/ns:PstlAdr/ns:TwnNm)'));
+        $this->assertSame('AT', $xpath->evaluate('string(//ns:PmtInf/ns:Dbtr/ns:PstlAdr/ns:Ctry)'));
+    }
+
+    /**
+     * @testWith ["pain.001.002.03"]
+     *           ["pain.001.003.03"]
+     */
+    public function testDebtorAddressOnlyHasCountryForVariants2And3(string $painFormat): void
+    {
+        $builder = $this->buildWithOriginAddress($painFormat);
+
+        $this->assertSame([], $builder->getSchemaValidationErrors());
+        $this->assertSame(
+            ['Ctry'],
+            $this->childNames($this->xpath($this->asDoc($builder), $painFormat), '//ns:PmtInf/ns:Dbtr/ns:PstlAdr')
+        );
+    }
+
+    public function testDebtorAddressIsOmittedWhenNotSet(): void
+    {
+        $xpath = $this->xpath($this->asDoc($this->buildBasic('pain.001.001.09')), 'pain.001.001.09');
+
+        $this->assertSame(0, $xpath->query('//ns:PstlAdr')->length);
+    }
+
+    public function testCreditorAddressWithoutCountryIsRendered(): void
+    {
+        $builder = new CustomerCreditTransferDomBuilder('pain.001.001.09');
+        $transferFile = new CustomerCreditTransferFile(new GroupHeader('MSG', 'Init'));
+        $payment = $this->newValidPayment();
+        $transferFile->addPaymentInformation($payment);
+        $transfer = new CustomerCreditTransferInformation(100, 'DE40500105174181777145', 'Bob');
+        $transfer->setStreetName('Main Street');
+        $transfer->setTownName('Vienna');
+        $payment->addTransfer($transfer);
+        $transferFile->accept($builder);
+
+        $this->assertSame([], $builder->getSchemaValidationErrors());
+        $this->assertSame(
+            ['StrtNm', 'TwnNm'],
+            $this->childNames($this->xpath($this->asDoc($builder), 'pain.001.001.09'), '//ns:Cdtr/ns:PstlAdr')
+        );
+    }
+
     public function testReqdExctnDtIsStructuredForVariant1V8Plus(): void
     {
         // Variant 1, version >= 8: ReqdExctnDt must wrap the date in <Dt>.
@@ -408,6 +471,39 @@ class CustomerCreditTransferDomBuilderTest extends TestCase
         $transferFile->accept($builder);
 
         return $builder;
+    }
+
+    private function buildWithOriginAddress(string $painFormat): CustomerCreditTransferDomBuilder
+    {
+        $builder = new CustomerCreditTransferDomBuilder($painFormat);
+        $transferFile = new CustomerCreditTransferFile(new GroupHeader('MSG', 'Init'));
+        $payment = $this->newValidPayment();
+        $payment->setOriginStreetName('Main Street');
+        $payment->setOriginBuildingNumber('14');
+        $payment->setOriginPostCode('1010');
+        $payment->setOriginTownName('Vienna');
+        $payment->setOriginCountry('AT');
+        $payment->setOriginBankPartyIdentification('PARTY-1');
+        $transferFile->addPaymentInformation($payment);
+        $transfer = new CustomerCreditTransferInformation(100, 'DE40500105174181777145', 'Bob');
+        $transfer->setBic('DEUTDEFF');
+        $payment->addTransfer($transfer);
+        $transferFile->accept($builder);
+
+        return $builder;
+    }
+
+    /**
+     * @return string[]
+     */
+    private function childNames(\DOMXPath $xpath, string $path): array
+    {
+        $names = [];
+        foreach ($xpath->query($path . '/*') as $node) {
+            $names[] = $node->nodeName;
+        }
+
+        return $names;
     }
 
     private function newValidPayment(): PaymentInformation

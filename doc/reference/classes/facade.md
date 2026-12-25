@@ -53,6 +53,7 @@ Supported array keys (from the PHPDoc shape):
 | `debtorAgentBIC`     | no       | originator BIC; null-able for newer pain |
 | `dueDate`            | no       | `string` or `DateTimeInterface`; defaults to "now" |
 | `batchBooking`       | no       | bool, default `false` |
+| `debtorStreetName`, `debtorBuildingNumber`, `debtorPostCode`, `debtorTownName`, `debtorCountry` | no | debtor address, `<Dbtr><PstlAdr>` |
 
 Returns the underlying `PaymentInformation`. Throws `InvalidArgumentException` if `$paymentName` is already registered. Throws `\LogicException` if `asXML()`/`asDOC()` has already been called.
 
@@ -71,7 +72,8 @@ Supported keys:
 | `creditorReferenceType`   | no       | |
 | `endToEndId`              | no       | defaults to `paymentName + transferIndex` |
 | `instructionId`           | no       | |
-| `postCode`, `townName`, `streetName`, `buildingNumber`, `floorNumber`, `debtorCountry`, `debtorAdrLine` | no | address cascade |
+| `postCode`, `townName`, `streetName`, `buildingNumber`, `floorNumber`, `creditorCountry`, `creditorAdrLine` | no | creditor address cascade |
+| `debtorCountry`, `debtorAdrLine` | no | deprecated aliases for `creditorCountry` and `creditorAdrLine`; they set the **creditor's** address |
 
 Throws `InvalidArgumentException` if `$paymentName` isn't registered. Throws `\LogicException` if the facade has been finalised.
 

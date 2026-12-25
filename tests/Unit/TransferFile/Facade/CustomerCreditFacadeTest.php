@@ -122,6 +122,75 @@ class CustomerCreditFacadeTest extends TestCase
         ];
     }
 
+    public function testDebtorAndCreditorAddressesEndUpOnTheRightParty(): void
+    {
+        $xpath = $this->renderWithAddressKeys(
+            [
+                'debtorStreetName' => 'Main Street',
+                'debtorBuildingNumber' => '14',
+                'debtorPostCode' => '1010',
+                'debtorTownName' => 'Vienna',
+                'debtorCountry' => 'AT',
+            ],
+            ['creditorCountry' => 'FI', 'creditorAdrLine' => ['Line 1', 'Line 2']]
+        );
+
+        $this->assertSame('Main Street141010ViennaAT', $this->compact($xpath, '//ns:Dbtr/ns:PstlAdr'));
+        $this->assertSame('FILine 1Line 2', $this->compact($xpath, '//ns:Cdtr/ns:PstlAdr'));
+    }
+
+    public function testMisnamedDebtorKeysStillSetTheCreditorAddress(): void
+    {
+        $xpath = $this->renderWithAddressKeys([], ['debtorCountry' => 'FI', 'debtorAdrLine' => 'Line 1']);
+
+        $this->assertSame(0, $xpath->query('//ns:Dbtr/ns:PstlAdr')->length);
+        $this->assertSame('FILine 1', $this->compact($xpath, '//ns:Cdtr/ns:PstlAdr'));
+    }
+
+    public function testCreditorKeysWinOverMisnamedDebtorKeys(): void
+    {
+        $xpath = $this->renderWithAddressKeys([], [
+            'creditorCountry' => 'FI',
+            'debtorCountry' => 'AT',
+            'creditorAdrLine' => 'New',
+            'debtorAdrLine' => 'Old',
+        ]);
+
+        $this->assertSame('FINew', $this->compact($xpath, '//ns:Cdtr/ns:PstlAdr'));
+    }
+
+    private function renderWithAddressKeys(array $paymentKeys, array $transferKeys): \DOMXPath
+    {
+        $credit = TransferFileFacadeFactory::createCustomerCredit('test123', 'Me', 'pain.001.001.09');
+        $credit->addPaymentInfo('firstPayment', [
+            'id' => 'firstPayment',
+            'debtorName' => 'My Company',
+            'debtorAccountIBAN' => 'FI1350001540000056',
+            'debtorAgentBIC' => 'PSSTFRPPMON',
+        ] + $paymentKeys);
+        $credit->addTransfer('firstPayment', [
+            'amount' => 500,
+            'creditorIban' => 'FI1350001540000056',
+            'creditorBic' => 'OKOYFIHH',
+            'creditorName' => 'Their Company',
+            'remittanceInformation' => 'Purpose of this credit',
+        ] + $transferKeys);
+
+        $doc = new DOMDocument('1.0', 'UTF-8');
+        $doc->loadXML($credit->asXML());
+        $this->assertTrue($doc->schemaValidate(XSD_DIR . 'pain.001.001.09.xsd'));
+
+        $xpath = new \DOMXPath($doc);
+        $xpath->registerNamespace('ns', 'urn:iso:std:iso:20022:tech:xsd:pain.001.001.09');
+
+        return $xpath;
+    }
+
+    private function compact(\DOMXPath $xpath, string $path): string
+    {
+        return (string) preg_replace('/\s*\n\s*/', '', $xpath->evaluate("string($path)"));
+    }
+
     public function testAddPaymentInfoThrowsWhenNameAlreadyExists(): void
     {
         $credit = TransferFileFacadeFactory::createCustomerCredit('test123', 'Me', 'pain.001.001.09');

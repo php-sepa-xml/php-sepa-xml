@@ -58,8 +58,44 @@ $transfer->setBuildingNumber(12);
 $transfer->setFloorNumber(13);
 ```
 
+With the facade, pass `postCode`, `townName`, `streetName`, `buildingNumber`,
+`floorNumber`, `creditorCountry` and `creditorAdrLine` to `addTransfer`. The
+older `debtorCountry` and `debtorAdrLine` keys are deprecated aliases for the
+last two: despite their name they set the creditor's address.
+
+## Your own address
+
+Some banks also require the address of the party that submits the file: the
+debtor for credit transfers, the creditor for direct debits. It is set once per
+payment, on `PaymentInformation`:
+
+```php
+$payment->setOriginStreetName('Main Street');
+$payment->setOriginBuildingNumber('14');
+$payment->setOriginPostCode('1010');
+$payment->setOriginTownName('Vienna');
+$payment->setOriginCountry('AT');
+```
+
+With the facade, pass the same data to `addPaymentInfo`, prefixed with `debtor`
+for credit transfers or `creditor` for direct debits:
+
+```php
+$customerCredit->addPaymentInfo('firstPayment', [
+    // ...
+    'debtorStreetName'     => 'Main Street',
+    'debtorBuildingNumber' => '14',
+    'debtorPostCode'       => '1010',
+    'debtorTownName'       => 'Vienna',
+    'debtorCountry'        => 'AT',
+]);
+```
+
+The `002` and `003` pain variants only support the country.
+
 ## Related
 
+- [Reference: PaymentInformation](../reference/classes/payment-information.md)
 - [Reference: CustomerCreditTransferInformation](../reference/classes/customer-credit-transfer-information.md)
 - [Reference: CustomerDirectDebitTransferInformation](../reference/classes/customer-direct-debit-transfer-information.md)
 - [Gotchas: DD non-EEA addresses](../gotchas.md#dd-non-eea-addresses-need-the-full-setter-cascade)
