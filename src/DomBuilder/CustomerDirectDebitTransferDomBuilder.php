@@ -226,10 +226,11 @@ class CustomerDirectDebitTransferDomBuilder extends BaseDomBuilder
                 }
             }
 
-            if ((string) $transactionInformation->getCountry() !== '') {
+            // '0' is not a country code, so unlike the other address fields it stays left out.
+            if (!empty($transactionInformation->getCountry())) {
                 $postalAddress->appendChild($this->createElement('Ctry', $transactionInformation->getCountry()));
             }
-            if (!empty($transactionInformation->getPostalAddress())) {
+            if (!empty($transactionInformation->getPostalAddress()) || $transactionInformation->getPostalAddress() === '0') {
                 $postalAddressData = $transactionInformation->getPostalAddress();
                 if (is_array($postalAddressData)) {
                     foreach ($postalAddressData as $postalAddressLine) {

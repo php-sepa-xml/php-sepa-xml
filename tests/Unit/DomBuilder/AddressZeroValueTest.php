@@ -111,7 +111,7 @@ class AddressZeroValueTest extends TestCase
         $this->assertSame([['BldgNb', '0'], ['Ctry', 'AT']], $this->address($builder, '//ns:PmtInf/ns:Cdtr'));
     }
 
-    public function testCreditTransferAddressLinesOnlySkipNullAndEmptyString(): void
+    public function testCreditTransferAddressLinesKeepStringZero(): void
     {
         $builder = $this->renderCreditTransfer('pain.001.001.09', function (CustomerCreditTransferInformation $transfer): void {
             $transfer->setPostalAddress(['0', '', null, 'Main Street 1']);
@@ -122,6 +122,74 @@ class AddressZeroValueTest extends TestCase
             [['AdrLine', '0'], ['AdrLine', 'Main Street 1']],
             $this->address($builder, '//ns:CdtTrfTxInf/ns:Cdtr')
         );
+    }
+
+    public function testCreditTransferAddressLinesKeepSkippingOtherEmptyValues(): void
+    {
+        $builder = $this->renderCreditTransfer('pain.001.001.09', function (CustomerCreditTransferInformation $transfer): void {
+            $transfer->setPostalAddress([0, 0.0, false, [], 'Main Street 1']);
+        });
+
+        $this->assertSame([], $builder->getSchemaValidationErrors());
+        $this->assertSame([['AdrLine', 'Main Street 1']], $this->address($builder, '//ns:CdtTrfTxInf/ns:Cdtr'));
+    }
+
+    /**
+     * @dataProvider creditTransferFormats
+     */
+    public function testCreditTransferRendersPlainStringZeroAddressLine(string $painFormat): void
+    {
+        $builder = $this->renderCreditTransfer($painFormat, function (CustomerCreditTransferInformation $transfer): void {
+            $transfer->setPostalAddress('0');
+        });
+
+        $this->assertSame([], $builder->getSchemaValidationErrors());
+        $this->assertSame([['AdrLine', '0']], $this->address($builder, '//ns:CdtTrfTxInf/ns:Cdtr'));
+    }
+
+    /**
+     * @dataProvider directDebitFormats
+     */
+    public function testDirectDebitRendersPlainStringZeroAddressLine(string $painFormat): void
+    {
+        $builder = $this->renderDirectDebit($painFormat, function (CustomerDirectDebitTransferInformation $transfer): void {
+            $transfer->setPostalAddress('0');
+        });
+
+        $this->assertSame([], $builder->getSchemaValidationErrors());
+        $this->assertSame([['AdrLine', '0']], $this->address($builder, '//ns:DrctDbtTxInf/ns:Dbtr'));
+    }
+
+    /**
+     * '0' is not a country code. It keeps being left out, as it would fail the XSD.
+     *
+     * @dataProvider creditTransferFormats
+     */
+    public function testCreditTransferOmitsCountryZero(string $painFormat): void
+    {
+        $builder = $this->renderCreditTransfer($painFormat, function (CustomerCreditTransferInformation $transfer): void {
+            $transfer->setCountry('0');
+        }, function (PaymentInformation $payment): void {
+            $payment->setOriginCountry('0');
+        });
+
+        $this->assertSame([], $builder->getSchemaValidationErrors());
+        $this->assertSame(0, $this->xpath($builder)->query('//ns:PstlAdr')->length);
+    }
+
+    /**
+     * @dataProvider directDebitFormats
+     */
+    public function testDirectDebitOmitsCountryZero(string $painFormat): void
+    {
+        $builder = $this->renderDirectDebit($painFormat, function (CustomerDirectDebitTransferInformation $transfer): void {
+            $transfer->setCountry('0');
+        }, function (PaymentInformation $payment): void {
+            $payment->setOriginCountry('0');
+        });
+
+        $this->assertSame([], $builder->getSchemaValidationErrors());
+        $this->assertSame(0, $this->xpath($builder)->query('//ns:PstlAdr')->length);
     }
 
     /**

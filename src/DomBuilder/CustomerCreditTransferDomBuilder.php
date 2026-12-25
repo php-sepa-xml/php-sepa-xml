@@ -336,7 +336,8 @@ class CustomerCreditTransferDomBuilder extends BaseDomBuilder
             }
 
             // Generate country address node.
-            if ((string) $transactionInformation->getCountry() !== '') {
+            // '0' is not a country code, so unlike the other address fields it stays left out.
+            if (!empty($transactionInformation->getCountry())) {
                 $postalAddress->appendChild($this->createElement('Ctry', $transactionInformation->getCountry()));
             }
 
@@ -348,7 +349,7 @@ class CustomerCreditTransferDomBuilder extends BaseDomBuilder
 
             // Generate nodes for each address line.
             foreach ($postalAddressData as $postalAddressLine) {
-                if ((string) $postalAddressLine !== '') {
+                if (!empty($postalAddressLine) || $postalAddressLine === '0') {
                     $postalAddress->appendChild($this->createElement('AdrLine', $postalAddressLine));
                 }
             }
