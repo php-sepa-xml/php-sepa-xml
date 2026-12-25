@@ -367,6 +367,62 @@ class CustomerDirectDebitTransferDomBuilderTest extends TestCase
         );
     }
 
+    /**
+     * @dataProvider addressLineProvider
+     *
+     * @param string|array<string|null> $postalAddress
+     * @param string[]                  $expectedLines
+     */
+    public function testEmptyAddressLinesAreSkipped(string $painFormat, $postalAddress, array $expectedLines): void
+    {
+        $builder = new CustomerDirectDebitTransferDomBuilder($painFormat);
+        $transferFile = new \Digitick\Sepa\TransferFile\CustomerDirectDebitTransferFile(new GroupHeader('MSG', 'Init'));
+        $payment = new \Digitick\Sepa\PaymentInformation('P1', 'DE88500105173441451911', 'DEUTDEFFXXX', 'Origin');
+        $payment->setSequenceType(\Digitick\Sepa\PaymentInformation::S_ONEOFF);
+        $payment->setCreditorId('DE67ZZZ00000123456');
+        $transferFile->addPaymentInformation($payment);
+        $transfer = new \Digitick\Sepa\TransferInformation\CustomerDirectDebitTransferInformation(100, 'DE40500105174181777145', 'Bob');
+        $transfer->setBic('DEUTDEFF');
+        $transfer->setMandateId('M1');
+        $transfer->setMandateSignDate(new \DateTimeImmutable('2022-05-15'));
+        $transfer->setPostalAddress($postalAddress);
+        $payment->addTransfer($transfer);
+        $transferFile->accept($builder);
+
+        $doc = new \DOMDocument('1.0', 'UTF-8');
+        $doc->loadXML($builder->asXml());
+        $xpath = new \DOMXPath($doc);
+        $xpath->registerNamespace('ns', sprintf('urn:iso:std:iso:20022:tech:xsd:%s', $painFormat));
+
+        $lines = [];
+        foreach ($xpath->query('//ns:DrctDbtTxInf/ns:Dbtr/ns:PstlAdr/ns:AdrLine') as $line) {
+            $lines[] = $line->textContent;
+        }
+
+        $this->assertSame($expectedLines, $lines);
+        $this->assertSame($expectedLines === [] ? 0 : 1, $xpath->query('//ns:DrctDbtTxInf/ns:Dbtr/ns:PstlAdr')->length);
+        $this->assertSame([], $builder->getSchemaValidationErrors());
+    }
+
+    public static function addressLineProvider(): iterable
+    {
+        $addresses = [
+            'empty line last' => [['Main Street 1', ''], ['Main Street 1']],
+            'null line last' => [['Main Street 1', null], ['Main Street 1']],
+            'empty line first' => [['', 'Main Street 1'], ['Main Street 1']],
+            'only empty lines' => [['', null], []],
+            'string' => ['Main Street 1', ['Main Street 1']],
+            'empty string' => ['', []],
+            'zero is not empty' => [['Main Street 1', '0'], ['Main Street 1', '0']],
+        ];
+
+        foreach (['pain.008.001.02', 'pain.008.001.08', 'pain.008.002.02', 'pain.008.003.02'] as $painFormat) {
+            foreach ($addresses as $name => [$postalAddress, $expectedLines]) {
+                yield $painFormat . ' ' . $name => [$painFormat, $postalAddress, $expectedLines];
+            }
+        }
+    }
+
     private function renderWithAmendments(callable $configureTransfer, string $painFormat = 'pain.008.001.02'): \DOMXPath
     {
         $builder = new \Digitick\Sepa\DomBuilder\CustomerDirectDebitTransferDomBuilder($painFormat);

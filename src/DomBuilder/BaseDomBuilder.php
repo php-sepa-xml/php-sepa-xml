@@ -135,11 +135,12 @@ abstract class BaseDomBuilder implements DomBuilderInterface
     /**
      * True when the caller (visitPaymentInformation / visitTransferInformation)
      * should skip the <CdtrAgt>/<DbtrAgt> wrapper altogether for a missing BIC
-     * — as opposed to emitting the NOTPROVIDED fallback.
+     * — as opposed to emitting the NOTPROVIDED fallback. Null and '' both
+     * count as missing.
      */
     protected function shouldOmitAgentElementFor(?string $bic): bool
     {
-        return $bic === null && $this->omitAgentElementIfBicMissing;
+        return ($bic === null || $bic === '') && $this->omitAgentElementIfBicMissing;
     }
 
     public function asDoc(): DomDocument
@@ -245,7 +246,7 @@ abstract class BaseDomBuilder implements DomBuilderInterface
     {
         $finInstitution = $this->createElement('FinInstnId');
 
-        if ($bic === null) {
+        if ($bic === null || $bic === '') {
             /*
              * Use alternative identifier when BIC is not available
              * Per ISO 20022: <Othr> can be used for alternative identification.
@@ -334,13 +335,16 @@ abstract class BaseDomBuilder implements DomBuilderInterface
                 'TwnNm' => $paymentInformation->getOriginTownName(),
             ];
         }
-        $fields['Ctry'] = $paymentInformation->getOriginCountry();
 
         $postalAddress = $this->createElement('PstlAdr');
         foreach ($fields as $name => $value) {
-            if (!empty($value)) {
+            if ((string) $value !== '') {
                 $postalAddress->appendChild($this->createElement($name, $value));
             }
+        }
+        // '0' is not a country code, so unlike the other address fields it stays left out.
+        if (!empty($paymentInformation->getOriginCountry())) {
+            $postalAddress->appendChild($this->createElement('Ctry', $paymentInformation->getOriginCountry()));
         }
 
         if ($postalAddress->childNodes->length > 0) {

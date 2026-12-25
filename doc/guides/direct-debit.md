@@ -13,7 +13,7 @@ description: "Generate pain.008.* SEPA Direct Debit files via the facade or via 
 
 > ⚠️ **Gotcha**
 >
-> Amounts are integer cents (`500` = 5.00 EUR). The sequence type is set on the `PaymentInformation`, not on individual transfers. Mandate fields are required but `validate()` does not enforce them. See [Gotchas](../gotchas.md) for the full list.
+> Amounts are integer cents (`500` = 5.00 EUR). The sequence type is set on the `PaymentInformation`, not on individual transfers. The mandate ID and mandate sign date are required on every transfer, and `validate()` enforces them. See [Gotchas](../gotchas.md) for the full list.
 
 > ℹ️ **Version note**
 >

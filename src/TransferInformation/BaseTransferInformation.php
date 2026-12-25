@@ -407,7 +407,7 @@ class BaseTransferInformation implements TransferInformationInterface
      */
     public function setTownName(?string $townName): void
     {
-        $this->townName = !empty($townName) ? Sanitizer::sanitize($townName) : null;
+        $this->townName = (string) $townName !== '' ? Sanitizer::sanitize($townName) : null;
     }
 
     /**
@@ -427,7 +427,7 @@ class BaseTransferInformation implements TransferInformationInterface
      */
     public function setPostCode(?string $postCode): void
     {
-        $this->postCode = !empty($postCode) ? Sanitizer::sanitize($postCode) : null;
+        $this->postCode = (string) $postCode !== '' ? Sanitizer::sanitize($postCode) : null;
     }
 
     /**
@@ -447,7 +447,7 @@ class BaseTransferInformation implements TransferInformationInterface
      */
     public function setStreetName(?string $streetName): void
     {
-        $this->streetName = !empty($streetName) ? Sanitizer::sanitize($streetName) : null;
+        $this->streetName = (string) $streetName !== '' ? Sanitizer::sanitize($streetName) : null;
 
     }
 
@@ -470,7 +470,7 @@ class BaseTransferInformation implements TransferInformationInterface
      */
     public function setBuildingNumber(?string $buildingNumber): void
     {
-        $this->buildingNumber = !empty($buildingNumber) ? Sanitizer::sanitize($buildingNumber) : null;
+        $this->buildingNumber = (string) $buildingNumber !== '' ? Sanitizer::sanitize($buildingNumber) : null;
 
     }
 
@@ -491,7 +491,7 @@ class BaseTransferInformation implements TransferInformationInterface
 
     public function setFloorNumber(?string $floorNumber): void
     {
-        $this->floorNumber = !empty($floorNumber) ? Sanitizer::sanitize($floorNumber) : null;
+        $this->floorNumber = (string) $floorNumber !== '' ? Sanitizer::sanitize($floorNumber) : null;
     }
 
     /**

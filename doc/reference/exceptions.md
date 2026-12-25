@@ -42,7 +42,7 @@ Thrown by `validate()` on the transfer files when the assembled object graph is 
 
 - `BaseTransferFile::validate` — no `PaymentInformation` attached.
 - `CustomerCreditTransferFile::validate` — a `PaymentInformation` has zero transfers.
-- `CustomerDirectDebitTransferFile::validate` — `PaymentInformation` missing `sequenceType` or `creditorId`.
+- `CustomerDirectDebitTransferFile::validate` — `PaymentInformation` missing `sequenceType` or `creditorId`, a `PaymentInformation` with zero transfers, or a transfer missing `mandateId` or `mandateSignDate`.
 - Both files — a EUR transfer above `99999999999` cents (999999999.99 EUR). Amounts in other currencies are not checked.
 
 > ⚠️ **Gotcha**

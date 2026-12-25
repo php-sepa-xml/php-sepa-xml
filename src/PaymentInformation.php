@@ -497,7 +497,7 @@ class PaymentInformation
      */
     public function setOriginStreetName(?string $originStreetName): void
     {
-        $this->originStreetName = !empty($originStreetName) ? Sanitizer::sanitize($originStreetName) : null;
+        $this->originStreetName = (string) $originStreetName !== '' ? Sanitizer::sanitize($originStreetName) : null;
     }
 
     /**
@@ -518,7 +518,7 @@ class PaymentInformation
      */
     public function setOriginBuildingNumber(?string $originBuildingNumber): void
     {
-        $this->originBuildingNumber = !empty($originBuildingNumber) ? Sanitizer::sanitize($originBuildingNumber) : null;
+        $this->originBuildingNumber = (string) $originBuildingNumber !== '' ? Sanitizer::sanitize($originBuildingNumber) : null;
     }
 
     /**
@@ -539,7 +539,7 @@ class PaymentInformation
      */
     public function setOriginPostCode(?string $originPostCode): void
     {
-        $this->originPostCode = !empty($originPostCode) ? Sanitizer::sanitize($originPostCode) : null;
+        $this->originPostCode = (string) $originPostCode !== '' ? Sanitizer::sanitize($originPostCode) : null;
     }
 
     /**
@@ -560,7 +560,7 @@ class PaymentInformation
      */
     public function setOriginTownName(?string $originTownName): void
     {
-        $this->originTownName = !empty($originTownName) ? Sanitizer::sanitize($originTownName) : null;
+        $this->originTownName = (string) $originTownName !== '' ? Sanitizer::sanitize($originTownName) : null;
     }
 
     /**

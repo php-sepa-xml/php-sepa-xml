@@ -75,7 +75,7 @@ Required for direct debits. Your company's SEPA Creditor Identifier (e.g. `DE21W
 
 ### `setMandateSignDate(DateTimeInterface $mandateSignDate): void`
 
-Direct debit. Sets a fallback mandate signature date used when a transfer doesn't provide its own.
+Stores a mandate signature date on the payment. Nothing reads it when the file is rendered: `<DtOfSgntr>` is written from each transfer's own date, which is required. Set it with `CustomerDirectDebitTransferInformation::setMandateSignDate()`.
 
 ## Related
 
