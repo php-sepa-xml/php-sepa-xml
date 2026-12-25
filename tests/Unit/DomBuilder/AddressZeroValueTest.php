@@ -15,7 +15,8 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * PHP treats '0' as empty, but it is a valid address value (e.g. the ground
- * floor). Only null and '' mean that an address field is not set.
+ * floor). For the structured address fields only null and '' mean "not set".
+ * Country is the exception: '0' is not a country code and stays left out.
  */
 class AddressZeroValueTest extends TestCase
 {
