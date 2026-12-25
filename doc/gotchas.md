@@ -27,7 +27,7 @@ Both flows call `validate()` for you: `DomBuilderFactory::createDomBuilder($file
 
 ## BIC is optional in newer pain versions but the XML still emits the element
 
-If your bank refuses files because the `<BIC>` element is present but empty, flip `setOmitAgentElementIfBicMissing(true)` on the facade or DomBuilder. See [Bank profiles](guides/bank-profiles.md).
+When the BIC is missing (`null` or an empty string), the agent element is still written, with `NOTPROVIDED` as a placeholder. If your bank refuses files because of that, flip `setOmitAgentElementIfBicMissing(true)` on the facade or DomBuilder. See [Bank profiles](guides/bank-profiles.md).
 
 ## Group header control sum may need to be omitted
 
