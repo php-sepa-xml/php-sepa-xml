@@ -17,9 +17,9 @@ Every section below is a `⚠️ Gotcha` — sharp edges the library does not pr
 
 For direct debits, `S_FIRST` / `S_RECURRING` / `S_ONEOFF` / `S_FINAL` are set with `PaymentInformation::setSequenceType($constant)`. All transfers grouped under one `PaymentInformation` share that type. If you need a mix, create separate `PaymentInformation` blocks.
 
-## Currency defaults to EUR; override per-PaymentInformation, not per-transfer
+## Currency defaults to EUR; set it on each transfer
 
-`PaymentInformation::__construct` has `$originAccountCurrency = 'EUR'` as the fifth arg. There is no `setCurrency` on the transfer info that affects the issued amount currency — the file uses the `PaymentInformation` currency for all its children.
+The currency of an amount (`<InstdAmt Ccy="...">`) comes from the transfer: call `setCurrency()` on each one. The `$originAccountCurrency` argument of `PaymentInformation::__construct` only sets the currency of the debtor account in credit transfers, and doesn't affect the amounts. The facades have no array key for the currency, so call `setCurrency()` on the object that `addTransfer()` returns.
 
 ## `validate()` runs automatically — but only at render time
 
