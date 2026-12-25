@@ -132,7 +132,34 @@ class CustomerCreditTransferDomBuilderTest extends TestCase
     }
 
     /**
+     * @dataProvider stpVariantProvider
+     */
+    public function testInitiatingPartyIdIsWrappedInOrgIdForVariants2And3(string $painFormat): void
+    {
+        $groupHeader = new GroupHeader('MSG', 'Initiator');
+        $groupHeader->setInitiatingPartyId('ORG-1');
+
+        $transferFile = new CustomerCreditTransferFile($groupHeader);
+        $payment = $this->newValidPayment();
+        $transferFile->addPaymentInformation($payment);
+        $transfer = new CustomerCreditTransferInformation(100, 'DE40500105174181777145', 'Bob');
+        $transfer->setBic('DEUTDEFF');
+        $payment->addTransfer($transfer);
+
+        $builder = new CustomerCreditTransferDomBuilder($painFormat);
+        $transferFile->accept($builder);
+
+        $this->assertSame([], $builder->getSchemaValidationErrors());
+        $this->assertSame(
+            'ORG-1',
+            $this->xpath($this->asDoc($builder), $painFormat)
+                ->evaluate('string(//ns:GrpHdr/ns:InitgPty/ns:Id/ns:OrgId/ns:Othr/ns:Id)')
+        );
+    }
+
+    /**
      * @dataProvider painProviderV9Plus
+     * @dataProvider stpVariantProvider
      */
     public function testInitiatingPartySchemeAndIssuerFollowSchemaOrder(string $painFormat): void
     {
