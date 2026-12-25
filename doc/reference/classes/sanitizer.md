@@ -132,13 +132,13 @@ Not sanitised:
 | Local instrument proprietary             | `setLocalInstrumentProprietary()` |
 | Original debtor IBAN (direct debit only) | `setOriginalDebtorIban()`         |
 
-Payment method, instruction priority, local instrument code and service level code are not sanitised either, but their setters reject values that are not on an allowed list.
+A few setters don't sanitise but reject values that are not on an allowed list: `setPaymentMethod()` (its list is set when the payment is added to a transfer file), `setInstructionPriority()` and `setLocalInstrumentCode()` on `PaymentInformation`, and `setLocalInstrumentCode()` and `setServiceLevelCode()` on the transfer information classes.
 
 Unsanitised values keep any unsupported characters you pass in. Clean them yourself, for example with `Sanitizer::sanitize()`, if they can contain any.
 
 ## Default behaviour
 
-The default sanitiser is `Digitick\Sepa\Util\StringHelper::sanitizeString`. It transliterates many accented Latin characters (`ä` becomes `ae`, `é` becomes `e`) and replaces every other character outside its allowed set, such as cyrillic, with a space. The exact mapping lives in `StringHelper`; consult that file if you need the precise rules.
+The default sanitiser is `Digitick\Sepa\Util\StringHelper::sanitizeString`. It transliterates many accented Latin characters (`ä` becomes `ae`, `é` becomes `e`) and replaces everything else outside its allowed set with spaces. It works on bytes, not characters: `&` becomes one space, a cyrillic letter two, `€` three and most emoji four or more. A sanitised value can therefore have more characters than the text you passed in, which matters for fields with a length limit. The exact mapping lives in `StringHelper`; consult that file if you need the precise rules.
 
 ## Related
 
