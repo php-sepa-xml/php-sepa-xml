@@ -135,11 +135,12 @@ abstract class BaseDomBuilder implements DomBuilderInterface
     /**
      * True when the caller (visitPaymentInformation / visitTransferInformation)
      * should skip the <CdtrAgt>/<DbtrAgt> wrapper altogether for a missing BIC
-     * — as opposed to emitting the NOTPROVIDED fallback.
+     * — as opposed to emitting the NOTPROVIDED fallback. Null and '' both
+     * count as missing.
      */
     protected function shouldOmitAgentElementFor(?string $bic): bool
     {
-        return $bic === null && $this->omitAgentElementIfBicMissing;
+        return ($bic === null || $bic === '') && $this->omitAgentElementIfBicMissing;
     }
 
     public function asDoc(): DomDocument
@@ -245,7 +246,7 @@ abstract class BaseDomBuilder implements DomBuilderInterface
     {
         $finInstitution = $this->createElement('FinInstnId');
 
-        if ($bic === null) {
+        if ($bic === null || $bic === '') {
             /*
              * Use alternative identifier when BIC is not available
              * Per ISO 20022: <Othr> can be used for alternative identification.

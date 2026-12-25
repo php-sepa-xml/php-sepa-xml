@@ -141,7 +141,7 @@ Forwards to the underlying `BaseDomBuilder`. Required by some bank profiles (Ger
 
 ### `setOmitAgentElementIfBicMissing(bool $omit): void`
 
-Forwards to the DomBuilder. Suppresses `<CdtrAgt>`/`<DbtrAgt>` when BIC is absent (instead of emitting `NOTPROVIDED`).
+Forwards to the DomBuilder. Suppresses `<CdtrAgt>`/`<DbtrAgt>` when BIC is absent (instead of emitting `NOTPROVIDED`). A BIC key that is left out, `null` or an empty string counts as absent.
 
 ### `createDueDateFromPaymentInformation(array $info, string $timestamp = 'now'): DateTimeInterface`
 

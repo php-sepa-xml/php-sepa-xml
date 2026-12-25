@@ -75,7 +75,7 @@ When `true`, suppresses the `<CtrlSum>` element under `<GrpHdr>`. Required by so
 
 ### `setOmitAgentElementIfBicMissing(bool $omit): void`
 
-When `true`, omits the `<CdtrAgt>` / `<DbtrAgt>` block entirely when no BIC is present. When `false` (default for older pain versions), emits `<FinInstnId><Othr><Id>NOTPROVIDED</Id></Othr>` as the placeholder.
+When `true`, omits the `<CdtrAgt>` / `<DbtrAgt>` block entirely when no BIC is present. When `false` (default for older pain versions), emits `<FinInstnId><Othr><Id>NOTPROVIDED</Id></Othr>` as the placeholder. `null` and an empty string both count as no BIC.
 
 ### `visitGroupHeader(GroupHeader $groupHeader): void` / `visitTransferFile(...)` / etc.
 
