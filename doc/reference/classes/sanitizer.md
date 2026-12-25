@@ -8,7 +8,11 @@ description: "Public surface of Digitick\\Sepa\\Util\\Sanitizer — install, swa
 **Namespace:** `Digitick\Sepa\Util\Sanitizer`
 **File:** `src/Util/Sanitizer.php`
 
-Global, static-state sanitiser hooked into every DOM write. The DomBuilder feeds every user-supplied string through `Sanitizer::sanitize()` before placing it in the XML, so unsupported characters never reach the bank. Replace the default if you have stricter rules (or want to be more permissive).
+Global, static-state sanitiser for user-supplied text. The constructors and setters of `GroupHeader`, `PaymentInformation` and the transfer information classes call `Sanitizer::sanitize()` on some of their string fields and store the result. The DomBuilders do not sanitise; they write the stored values. Replace the default if you have stricter rules (or want to be more permissive).
+
+- **Not every field is sanitised.** See [Which fields are sanitised](#which-fields-are-sanitised).
+- **The sanitiser that counts is the one installed when the constructor or setter runs.** Changing it later does not affect values that are already set.
+- **Getters return the sanitised value**, not the string you passed in.
 
 ## Static methods
 
@@ -23,7 +27,7 @@ Sanitizer::setSanitizer(function (string $value): string {
 });
 ```
 
-Global state — affects every subsequent DOM write in the process. Call `resetSanitizer()` at the end of a test or short-lived script.
+Global state — affects every sanitised field set afterwards in the process. Install it before you create the group header, payments and transfers. Call `resetSanitizer()` at the end of a test or short-lived script.
 
 ### `getSanitizer(): callable`
 
@@ -31,19 +35,110 @@ Returns the currently-installed callable. Falls back to `[StringHelper::class, '
 
 ### `sanitize(string $value): string`
 
-Apply the current sanitiser. The DomBuilder calls this on your behalf — you only need to call it directly if you're prepping strings for a custom flow.
+Apply the current sanitiser. The constructors and setters listed below call this on your behalf — you only need to call it directly for fields that are not sanitised, or if you're prepping strings for a custom flow.
 
 ### `disableSanitizer(): void`
 
-Install a no-op callable. Use with care: the bank will receive your strings verbatim. Mostly useful for tests that need to verify XML escaping behaviour.
+Install a no-op callable. Use with care: values set afterwards are stored unchanged. Mostly useful for tests that need to verify XML escaping behaviour.
 
 ### `resetSanitizer(): void`
 
 Restore the default. Equivalent to clearing the override and letting `getSanitizer()` fall back to `StringHelper::sanitizeString`.
 
+## Which fields are sanitised
+
+The facades pass their array values to these constructors and setters, so the same lists apply to them.
+
+### `GroupHeader`
+
+Sanitised:
+
+| Field                                  | Set by                                     |
+|----------------------------------------|--------------------------------------------|
+| Initiating party name                  | constructor, `setInitiatingPartyName()`    |
+| Initiating party identification scheme | `setInitiatingPartyIdentificationScheme()` |
+
+Not sanitised:
+
+| Field               | Set by                                    |
+|---------------------|-------------------------------------------|
+| Message ID          | constructor, `setMessageIdentification()` |
+| Initiating party ID | `setInitiatingPartyId()`                  |
+| Issuer              | `setIssuer()`                             |
+
+### `PaymentInformation`
+
+Sanitised:
+
+| Field                                   | Set by                                     |
+|-----------------------------------------|--------------------------------------------|
+| Origin name                             | constructor, `setOriginName()`             |
+| Origin bank party identification        | `setOriginBankPartyIdentification()`       |
+| Origin bank party identification scheme | `setOriginBankPartyIdentificationScheme()` |
+| Creditor ID                             | `setCreditorId()`                          |
+| Origin street name                      | `setOriginStreetName()`                    |
+| Origin building number                  | `setOriginBuildingNumber()`                |
+| Origin post code                        | `setOriginPostCode()`                      |
+| Origin town name                        | `setOriginTownName()`                      |
+
+Not sanitised:
+
+| Field                        | Set by                                    |
+|------------------------------|-------------------------------------------|
+| Payment ID                   | constructor, `setId()`                    |
+| Origin IBAN                  | constructor, `setOriginAccountIBAN()`     |
+| Origin BIC                   | constructor, `setOriginAgentBIC()`        |
+| Origin account currency      | constructor, `setOriginAccountCurrency()` |
+| Origin country               | `setOriginCountry()` (uppercased only)    |
+| Category purpose code        | `setCategoryPurposeCode()`                |
+| Local instrument proprietary | `setLocalInstrumentProprietary()`         |
+| Sequence type                | `setSequenceType()`                       |
+
+### Transfer information classes
+
+`CustomerCreditTransferInformation` and `CustomerDirectDebitTransferInformation` inherit these from `BaseTransferInformation`, except where noted.
+
+Sanitised:
+
+| Field                                   | Set by                                     |
+|-----------------------------------------|--------------------------------------------|
+| Name                                    | constructor, `setName()`                   |
+| End-to-end ID                           | constructor, `setEndToEndIdentification()` |
+| Remittance information                  | `setRemittanceInformation()`               |
+| Creditor reference                      | `setCreditorReference()`                   |
+| Creditor reference type                 | `setCreditorReferenceType()`               |
+| Street name                             | `setStreetName()`                          |
+| Building number                         | `setBuildingNumber()`                      |
+| Floor number                            | `setFloorNumber()`                         |
+| Post code                               | `setPostCode()`                            |
+| Town name                               | `setTownName()`                            |
+| Ultimate debtor name                    | `setUltimateDebtorName()`                  |
+| Mandate ID (direct debit only)          | `setMandateId()`                           |
+| Original mandate ID (direct debit only) | `setOriginalMandateId()`                   |
+
+Not sanitised:
+
+| Field                                    | Set by                            |
+|------------------------------------------|-----------------------------------|
+| IBAN                                     | constructor                       |
+| BIC                                      | `setBic()`                        |
+| Instruction ID                           | `setInstructionId()`              |
+| UUID (UETR)                              | `setUUID()`                       |
+| Currency                                 | `setCurrency()`                   |
+| Country                                  | `setCountry()`                    |
+| Unstructured address lines               | `setPostalAddress()`              |
+| Purpose code                             | `setPurposeCode()`                |
+| Category purpose code                    | `setCategoryPurposeCode()`        |
+| Local instrument proprietary             | `setLocalInstrumentProprietary()` |
+| Original debtor IBAN (direct debit only) | `setOriginalDebtorIban()`         |
+
+Payment method, instruction priority, local instrument code and service level code are not sanitised either, but their setters reject values that are not on an allowed list.
+
+Unsanitised values keep any unsupported characters you pass in. Clean them yourself, for example with `Sanitizer::sanitize()`, if they can contain any.
+
 ## Default behaviour
 
-The default sanitiser is `Digitick\Sepa\Util\StringHelper::sanitizeString`. It normalises non-SEPA characters (cyrillic, accented variants, some punctuation) to a SEPA-compliant subset. The exact mapping lives in `StringHelper`; consult that file if you need the precise rules.
+The default sanitiser is `Digitick\Sepa\Util\StringHelper::sanitizeString`. It transliterates many accented Latin characters (`ä` becomes `ae`, `é` becomes `e`) and replaces every other character outside its allowed set, such as cyrillic, with a space. The exact mapping lives in `StringHelper`; consult that file if you need the precise rules.
 
 ## Related
 
