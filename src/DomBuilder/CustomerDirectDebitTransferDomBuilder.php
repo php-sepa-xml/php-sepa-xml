@@ -272,6 +272,11 @@ class CustomerDirectDebitTransferDomBuilder extends BaseDomBuilder
 
             $amendmentInformationDetails = $this->createElement('AmdmntInfDtls');
 
+            if ($transactionInformation->getOriginalMandateId() !== null) {
+                $originalMandateId = $this->createElement('OrgnlMndtId', $transactionInformation->getOriginalMandateId());
+                $amendmentInformationDetails->appendChild($originalMandateId);
+            }
+
             if ($transactionInformation->hasAmendedDebtorAccount() || $transactionInformation->getOriginalDebtorIban() !== null) {
                 $originalDebtorAccount = $this->createElement('OrgnlDbtrAcct');
                 $identification = $this->createElement('Id');
@@ -283,11 +288,6 @@ class CustomerDirectDebitTransferDomBuilder extends BaseDomBuilder
                 $identification->appendChild($other);
                 $originalDebtorAccount->appendChild($identification);
                 $amendmentInformationDetails->appendChild($originalDebtorAccount);
-            }
-
-            if ($transactionInformation->getOriginalMandateId() !== null) {
-                $originalMandateId = $this->createElement('OrgnlMndtId', $transactionInformation->getOriginalMandateId());
-                $amendmentInformationDetails->appendChild($originalMandateId);
             }
 
             $mandateRelatedInformation->appendChild($amendmentInformationDetails);

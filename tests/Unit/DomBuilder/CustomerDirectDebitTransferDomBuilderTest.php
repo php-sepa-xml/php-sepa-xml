@@ -286,6 +286,27 @@ class CustomerDirectDebitTransferDomBuilderTest extends TestCase
         ];
     }
 
+    /**
+     * @dataProvider sddGenericProvider
+     */
+    public function testBothAmendmentsFollowSchemaOrder(string $painFormat): void
+    {
+        $xpath = $this->renderWithAmendments(function ($transfer): void {
+            $transfer->setAmendedDebtorAccount(true);
+            $transfer->setOriginalMandateId('OLD-MANDATE-42');
+        }, $painFormat);
+
+        $this->assertTrue($xpath->document->schemaValidate(XSD_DIR . $painFormat . '.xsd'));
+    }
+
+    public static function sddGenericProvider(): iterable
+    {
+        foreach (range(2, 12) as $version) {
+            $painFormat = sprintf('pain.008.001.%02d', $version);
+            yield $painFormat => [$painFormat];
+        }
+    }
+
     public function testNoAmendmentsSuppressesAmdmntInd(): void
     {
         $xpath = $this->renderWithAmendments(function ($transfer): void {
@@ -302,9 +323,8 @@ class CustomerDirectDebitTransferDomBuilderTest extends TestCase
         );
     }
 
-    private function renderWithAmendments(callable $configureTransfer): \DOMXPath
+    private function renderWithAmendments(callable $configureTransfer, string $painFormat = 'pain.008.001.02'): \DOMXPath
     {
-        $painFormat = 'pain.008.001.02';
         $builder = new \Digitick\Sepa\DomBuilder\CustomerDirectDebitTransferDomBuilder($painFormat);
 
         $groupHeader = new \Digitick\Sepa\GroupHeader('MSG', 'Init');

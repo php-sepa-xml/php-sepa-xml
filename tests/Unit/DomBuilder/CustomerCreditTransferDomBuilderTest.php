@@ -194,6 +194,34 @@ class CustomerCreditTransferDomBuilderTest extends TestCase
         );
     }
 
+    /**
+     * @dataProvider painProviderV9Plus
+     */
+    public function testInitiatingPartySchemeAndIssuerFollowSchemaOrder(string $painFormat): void
+    {
+        $groupHeader = new GroupHeader('MSG', 'Initiator');
+        $groupHeader->setInitiatingPartyId('ORG-1');
+        $groupHeader->setInitiatingPartyIdentificationScheme('CUST');
+        $groupHeader->setIssuer('ISSUER-1');
+
+        $transferFile = new CustomerCreditTransferFile($groupHeader);
+        $payment = $this->newValidPayment();
+        $transferFile->addPaymentInformation($payment);
+        $transfer = new CustomerCreditTransferInformation(100, 'DE40500105174181777145', 'Bob');
+        $transfer->setBic('DEUTDEFF');
+        $payment->addTransfer($transfer);
+
+        $builder = new CustomerCreditTransferDomBuilder($painFormat);
+        $transferFile->accept($builder);
+
+        $this->assertSame([], $builder->getSchemaValidationErrors());
+
+        $xpath = $this->xpath($this->asDoc($builder), $painFormat);
+        $other = '//ns:GrpHdr/ns:InitgPty/ns:Id/ns:OrgId/ns:Othr';
+        $this->assertSame('CUST', $xpath->evaluate("string($other/ns:SchmeNm/ns:Cd)"));
+        $this->assertSame('ISSUER-1', $xpath->evaluate("string($other/ns:Issr)"));
+    }
+
     public function testCategoryPurposeCodeIsRendered(): void
     {
         $builder = new CustomerCreditTransferDomBuilder('pain.001.001.09');
