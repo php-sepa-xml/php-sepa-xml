@@ -247,7 +247,7 @@ class CustomerCreditTransferDomBuilder extends BaseDomBuilder
     }
 
     /**
-     * Add the specific OrgId element for the format 'pain.001.001.xx'
+     * Add the specific OrgId element for the format 'pain.001.xxx.xx'
      */
     public function visitGroupHeader(GroupHeader $groupHeader): void
     {
@@ -255,7 +255,6 @@ class CustomerCreditTransferDomBuilder extends BaseDomBuilder
 
         if ($groupHeader->getInitiatingPartyId() !== null
             && $this->messageFormat->isCreditTransfer()
-            && $this->messageFormat->getVariant() == 1
             && $this->messageFormat->getVersion() >= 3
         ) {
             $organizationId = $this->getOrganizationIdentificationElement(
