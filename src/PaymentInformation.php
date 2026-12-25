@@ -71,35 +71,40 @@ class PaymentInformation
     protected $originName;
 
     /**
-     * Creditor's postal street name, rendered as <Cdtr><PstlAdr><StrtNm>.
+     * Originator's postal street name, rendered as <PstlAdr><StrtNm> of the
+     * <Dbtr> (credit transfer) or <Cdtr> (direct debit).
      *
      * @var string|null
      */
     protected $originStreetName;
 
     /**
-     * Creditor's postal building number, rendered as <Cdtr><PstlAdr><BldgNb>.
+     * Originator's postal building number, rendered as <PstlAdr><BldgNb> of the
+     * <Dbtr> (credit transfer) or <Cdtr> (direct debit).
      *
      * @var string|null
      */
     protected $originBuildingNumber;
 
     /**
-     * Creditor's postal post code, rendered as <Cdtr><PstlAdr><PstCd>.
+     * Originator's postal post code, rendered as <PstlAdr><PstCd> of the
+     * <Dbtr> (credit transfer) or <Cdtr> (direct debit).
      *
      * @var string|null
      */
     protected $originPostCode;
 
     /**
-     * Creditor's postal town name, rendered as <Cdtr><PstlAdr><TwnNm>.
+     * Originator's postal town name, rendered as <PstlAdr><TwnNm> of the
+     * <Dbtr> (credit transfer) or <Cdtr> (direct debit).
      *
      * @var string|null
      */
     protected $originTownName;
 
     /**
-     * Creditor's postal country, rendered as <Cdtr><PstlAdr><Ctry>.
+     * Originator's postal country, rendered as <PstlAdr><Ctry> of the
+     * <Dbtr> (credit transfer) or <Cdtr> (direct debit).
      *
      * @var string|null
      */

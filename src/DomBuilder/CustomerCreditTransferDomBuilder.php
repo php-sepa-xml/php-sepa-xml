@@ -112,6 +112,7 @@ class CustomerCreditTransferDomBuilder extends BaseDomBuilder
 
         $debtor = $this->createElement('Dbtr');
         $debtor->appendChild($this->createElement('Nm', $paymentInformation->getOriginName()));
+        $this->appendOriginAddress($debtor, $paymentInformation);
         $this->currentPayment->appendChild($debtor);
 
         if ($paymentInformation->getOriginBankPartyIdentification() !== null
@@ -306,10 +307,6 @@ class CustomerCreditTransferDomBuilder extends BaseDomBuilder
      */
     protected function appendAddressToDomElement(\DOMElement $creditor, CustomerCreditTransferInformation $transactionInformation): void
     {
-        if (!$transactionInformation->getCountry() && !$transactionInformation->getPostalAddress()) {
-            return; // No address exists, nothing to do.
-        }
-
         if ($this->messageFormat->isCreditTransfer() && $this->messageFormat->getVersion() >= 1) {
             $postalAddress = $this->createElement('PstlAdr');
             // Variants 2 and 3 only support Country and AddressLine
@@ -354,7 +351,9 @@ class CustomerCreditTransferDomBuilder extends BaseDomBuilder
                 $postalAddress->appendChild($this->createElement('AdrLine', $postalAddressLine));
             }
 
-            $creditor->appendChild($postalAddress);
+            if ($postalAddress->childNodes->length > 0) {
+                $creditor->appendChild($postalAddress);
+            }
         }
     }
 }

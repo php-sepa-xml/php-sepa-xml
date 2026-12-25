@@ -65,6 +65,10 @@ Required for direct debits. Your company's SEPA Creditor Identifier (e.g. `DE21W
 
 `<ReqdExctnDt>` for credit transfers; `<ReqdColltnDt>` for direct debits. Defaults to the day of file generation when unset.
 
+### Address setters
+
+`setOriginStreetName`, `setOriginBuildingNumber`, `setOriginPostCode`, `setOriginTownName`, `setOriginCountry`. Emit `<PstlAdr>` on the `<Dbtr>` (credit transfer) or `<Cdtr>` (direct debit). The `002` and `003` pain variants only support the country. See [Addresses](../../guides/addresses.md).
+
 ### `setCategoryPurposeCode(string $categoryPurposeCode): void`
 
 `<CtgyPurp><Cd>`. ISO 20022 purpose code (e.g. `SALA` for salary, `SUPP` for supplier payment).

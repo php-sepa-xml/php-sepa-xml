@@ -25,6 +25,7 @@ namespace Digitick\Sepa\DomBuilder;
 
 use Digitick\Sepa\Exception\InvalidArgumentException;
 use Digitick\Sepa\GroupHeader;
+use Digitick\Sepa\PaymentInformation;
 use Digitick\Sepa\TransferInformation\TransferInformationInterface;
 use Digitick\Sepa\Util\MessageFormat;
 use DOMDocument;
@@ -315,5 +316,35 @@ abstract class BaseDomBuilder implements DomBuilderInterface
         $remittanceInformation->appendChild($structured);
 
         return $remittanceInformation;
+    }
+
+    /**
+     * Appends the originator's <PstlAdr> (Dbtr for credit transfers, Cdtr for direct debits).
+     * Does nothing if no address field supported by the message format is set.
+     */
+    protected function appendOriginAddress(DOMElement $party, PaymentInformation $paymentInformation): void
+    {
+        $fields = [];
+        // Variants 2 and 3 only support Country and AddressLine
+        if (!in_array($this->messageFormat->getVariant(), [2, 3], true)) {
+            $fields = [
+                'StrtNm' => $paymentInformation->getOriginStreetName(),
+                'BldgNb' => $paymentInformation->getOriginBuildingNumber(),
+                'PstCd' => $paymentInformation->getOriginPostCode(),
+                'TwnNm' => $paymentInformation->getOriginTownName(),
+            ];
+        }
+        $fields['Ctry'] = $paymentInformation->getOriginCountry();
+
+        $postalAddress = $this->createElement('PstlAdr');
+        foreach ($fields as $name => $value) {
+            if (!empty($value)) {
+                $postalAddress->appendChild($this->createElement($name, $value));
+            }
+        }
+
+        if ($postalAddress->childNodes->length > 0) {
+            $party->appendChild($postalAddress);
+        }
     }
 }
