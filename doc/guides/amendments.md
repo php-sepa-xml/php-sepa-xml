@@ -37,6 +37,12 @@ $directDebit->addTransfer('firstPayment', array(
 ));
 ```
 
+In `pain.008.002.02` and `pain.008.003.02`, `originalDebtorIban` is required
+when the debtor account changed: those formats only accept the original IBAN.
+If only `amendedDebtorAccount` is set, generating the XML throws an
+`InvalidTransferFileConfiguration`. All other formats write the code `SMNDA`
+(same mandate, new debtor account) instead of the IBAN.
+
 ## Related
 
 - [Direct Debit](direct-debit.md)
