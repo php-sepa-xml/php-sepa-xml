@@ -62,6 +62,14 @@ abstract class BaseCustomerTransferFileFacade implements CustomerTransferFileFac
      */
     private $renderedXml;
 
+    /**
+     * @var array<string, true> Names of the payments already handed to the
+     *                          transfer file. A render that throws leaves them
+     *                          attached, so the next attempt must not attach
+     *                          them again.
+     */
+    private $attachedPayments = [];
+
     public function __construct(TransferFileInterface $transferFile, BaseDomBuilder $domBuilder)
     {
         $this->transferFile = $transferFile;
@@ -166,10 +174,28 @@ abstract class BaseCustomerTransferFileFacade implements CustomerTransferFileFac
             return;
         }
 
-        foreach ($this->payments as $payment) {
+        foreach ($this->payments as $paymentName => $payment) {
+            if (isset($this->attachedPayments[$paymentName])) {
+                continue;
+            }
             $this->transferFile->addPaymentInformation($payment);
+            $this->attachedPayments[$paymentName] = true;
         }
-        $this->transferFile->accept($this->domBuilder);
+        $root = $this->domBuilder->asDoc()->documentElement;
+        $nodesBefore = iterator_to_array($root->childNodes, false);
+
+        try {
+            $this->transferFile->accept($this->domBuilder);
+        } catch (\Throwable $exception) {
+            // Take out what a render that failed half-way has built, so the next attempt doesn't add to it.
+            foreach (iterator_to_array($root->childNodes, false) as $node) {
+                if (!in_array($node, $nodesBefore, true)) {
+                    $root->removeChild($node);
+                }
+            }
+
+            throw $exception;
+        }
         $this->renderedXml = $this->domBuilder->asXml();
         $this->rendered = true;
     }
