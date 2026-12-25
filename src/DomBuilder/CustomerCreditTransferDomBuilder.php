@@ -285,14 +285,14 @@ class CustomerCreditTransferDomBuilder extends BaseDomBuilder
         $othr = $this->createElement('Othr');
         $othr->appendChild($this->createElement('Id', $id));
 
-        if ($issr) {
-            $othr->appendChild($this->createElement('Issr', $issr));
-        }
-
         if ($schemeCode) {
             $schmeNm = $this->createElement('SchmeNm');
             $schmeNm->appendChild($this->createElement('Cd', $schemeCode));
             $othr->appendChild($schmeNm);
+        }
+
+        if ($issr) {
+            $othr->appendChild($this->createElement('Issr', $issr));
         }
 
         $orgId->appendChild($othr);
