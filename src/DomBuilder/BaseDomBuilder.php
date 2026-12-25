@@ -335,13 +335,16 @@ abstract class BaseDomBuilder implements DomBuilderInterface
                 'TwnNm' => $paymentInformation->getOriginTownName(),
             ];
         }
-        $fields['Ctry'] = $paymentInformation->getOriginCountry();
 
         $postalAddress = $this->createElement('PstlAdr');
         foreach ($fields as $name => $value) {
-            if (!empty($value)) {
+            if ((string) $value !== '') {
                 $postalAddress->appendChild($this->createElement($name, $value));
             }
+        }
+        // '0' is not a country code, so unlike the other address fields it stays left out.
+        if (!empty($paymentInformation->getOriginCountry())) {
+            $postalAddress->appendChild($this->createElement('Ctry', $paymentInformation->getOriginCountry()));
         }
 
         if ($postalAddress->childNodes->length > 0) {

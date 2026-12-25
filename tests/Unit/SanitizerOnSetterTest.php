@@ -139,8 +139,7 @@ class SanitizerOnSetterTest extends TestCase
         $obj = new CustomerCreditTransferInformation(100, 'DE12500105170648489890', 'Placeholder');
 
         // These setters short-circuit the Sanitizer call when the value is
-        // empty (per BaseTransferInformation::setTownName et al. — the
-        // "!empty ? sanitize : null" branch).
+        // null or '' (see BaseTransferInformation::setTownName et al.).
         $obj->setTownName('');
         $obj->setPostCode('');
         $obj->setStreetName('');
@@ -152,5 +151,42 @@ class SanitizerOnSetterTest extends TestCase
         $this->assertNull($obj->getStreetName());
         $this->assertNull($obj->getBuildingNumber());
         $this->assertNull($obj->getFloorNumber());
+    }
+
+    /**
+     * @dataProvider addressSetters
+     *
+     * @param CustomerCreditTransferInformation|PaymentInformation $obj
+     */
+    public function testAddressSetterOnlyTreatsNullAndEmptyStringAsNotSet($obj, string $field): void
+    {
+        $setter = 'set' . $field;
+        $getter = 'get' . $field;
+
+        $obj->$setter('0');
+        $this->assertSame('0', $obj->$getter());
+
+        $obj->$setter('');
+        $this->assertNull($obj->$getter());
+
+        $obj->$setter('12a');
+        $this->assertSame('12a', $obj->$getter());
+
+        $obj->$setter(null);
+        $this->assertNull($obj->$getter());
+
+        // The docs pass building and floor numbers as integers
+        $obj->$setter(0);
+        $this->assertSame('0', $obj->$getter());
+    }
+
+    public static function addressSetters(): iterable
+    {
+        foreach (['StreetName', 'BuildingNumber', 'FloorNumber', 'PostCode', 'TownName'] as $field) {
+            yield $field => [new CustomerCreditTransferInformation(100, 'DE12500105170648489890', 'Placeholder'), $field];
+        }
+        foreach (['OriginStreetName', 'OriginBuildingNumber', 'OriginPostCode', 'OriginTownName'] as $field) {
+            yield $field => [new PaymentInformation('id', 'DE12500105170648489890', 'BIC', 'Placeholder'), $field];
+        }
     }
 }
