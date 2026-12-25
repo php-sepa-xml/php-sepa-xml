@@ -24,6 +24,23 @@ class CustomerCreditTransferInformationTest extends TestCase
         $this->assertEquals('Their Corp', $information->getEndToEndIdentification());
     }
 
+    public function testServiceLevelCodeOtherThanSepaIsRejectedWithItsOwnMessage(): void
+    {
+        $information = new CustomerCreditTransferInformation(100, 'DE12500105170648489890', 'Their Corp');
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Invalid Service Level Code: URGP');
+        $information->setServiceLevelCode('urgp');
+    }
+
+    public function testServiceLevelCodeSepaIsAcceptedInAnyCase(): void
+    {
+        $information = new CustomerCreditTransferInformation(100, 'DE12500105170648489890', 'Their Corp');
+        $information->setServiceLevelCode('sepa');
+
+        $this->assertSame('SEPA', $information->getServiceLevelCode());
+    }
+
     public function testZeroAmountIsRejected(): void
     {
         $this->expectException(InvalidArgumentException::class);
