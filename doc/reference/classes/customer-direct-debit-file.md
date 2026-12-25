@@ -33,7 +33,7 @@ Runs as part of `accept(DomBuilder)`. Enforces, in addition to the inherited "at
 - Every `PaymentInformation` contains at least one transfer. Throws `InvalidTransferFileConfiguration` with `"PaymentInformation must at least contain one payment"`.
 - Every transfer is an instance of `CustomerDirectDebitTransferInformation`. Throws `InvalidTransferTypeException` if a credit-transfer instance leaks in.
 - No EUR transfer exceeds `99999999999` cents (999999999.99 EUR). Throws `InvalidTransferFileConfiguration` otherwise. Amounts in other currencies are not checked.
-- Every transfer has a non-empty mandate ID (`setMandateId`) and a mandate sign date (`setMandateSignDate`). Throws `InvalidTransferFileConfiguration` with a message that names the missing field and the transfer's `EndToEndId`.
+- Every transfer has a mandate ID that isn't empty or only whitespace (`setMandateId`) and a mandate sign date (`setMandateSignDate`). Throws `InvalidTransferFileConfiguration` with a message that names the missing field and the transfer's `EndToEndId`.
 
 ### `accept(DomBuilderInterface $domBuilder): void`
 

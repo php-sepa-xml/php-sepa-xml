@@ -66,7 +66,7 @@ class CustomerDirectDebitTransferFile extends BaseTransferFile
                     ));
                 }
                 $this->validateTransferAmount($transfer);
-                if ((string)$transfer->getMandateId() === '') {
+                if (trim((string)$transfer->getMandateId()) === '') {
                     throw new InvalidTransferFileConfiguration(sprintf(
                         'Transfer must contain a mandate ID, set it via setMandateId (EndToEndId: %s)',
                         $transfer->getEndToEndIdentification()

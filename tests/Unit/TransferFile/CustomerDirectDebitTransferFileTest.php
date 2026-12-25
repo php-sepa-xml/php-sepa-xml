@@ -178,6 +178,45 @@ class CustomerDirectDebitTransferFileTest extends TestCase
         $file->validate();
     }
 
+    /**
+     * The default sanitiser turns characters such as "_" into spaces, so these
+     * all end up as a blank mandate ID.
+     *
+     * @dataProvider provideBlankMandateIds
+     */
+    public function testValidateThrowsWhenMandateIdIsBlank(string $mandateId): void
+    {
+        $transfer = new CustomerDirectDebitTransferInformation(100, 'DE12', 'Debtor', 'E2E-1');
+        $transfer->setMandateId($mandateId);
+        $transfer->setMandateSignDate(new DateTimeImmutable('2022-05-15'));
+        $file = $this->newFileWithTransfers($transfer);
+
+        $this->expectException(InvalidTransferFileConfiguration::class);
+        $this->expectExceptionMessage('Transfer must contain a mandate ID, set it via setMandateId (EndToEndId: E2E-1)');
+        $file->validate();
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideBlankMandateIds(): iterable
+    {
+        yield 'spaces' => ['   '];
+        yield 'tab' => ["\t"];
+        yield 'characters the sanitiser replaces' => ['___'];
+    }
+
+    public function testValidateAcceptsMandateIdZero(): void
+    {
+        $transfer = new CustomerDirectDebitTransferInformation(100, 'DE12', 'Debtor', 'E2E-1');
+        $transfer->setMandateId('0');
+        $transfer->setMandateSignDate(new DateTimeImmutable('2022-05-15'));
+        $file = $this->newFileWithTransfers($transfer);
+
+        $file->validate();
+        $this->addToAssertionCount(1);
+    }
+
     public function testValidateThrowsWhenMandateSignDateMissing(): void
     {
         $transfer = new CustomerDirectDebitTransferInformation(100, 'DE12', 'Debtor', 'E2E-1');
