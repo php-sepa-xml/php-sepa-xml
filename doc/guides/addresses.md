@@ -93,6 +93,14 @@ $customerCredit->addPaymentInfo('firstPayment', [
 
 The `002` and `003` pain variants only support the country.
 
+## Which values count as not set
+
+- **Structured fields** (street name, building number, floor number, post code, town name, for a transfer and for your own address): `null` and `''` are left out. `'0'` is a value and is written, so a ground floor set with `setFloorNumber('0')` gives `<Flr>0</Flr>`.
+- **Country:** `null`, `''` and `'0'` are left out. `'0'` is not a country code.
+- **Address lines** from `setPostalAddress()`: `null` and `''` entries are skipped, in credit transfers and in direct debits. A line of `'0'` is written.
+
+A line of `'0'` counts towards the number of `<AdrLine>` elements a format allows. The `002` and `003` variants allow two.
+
 ## Related
 
 - [Reference: PaymentInformation](../reference/classes/payment-information.md)
