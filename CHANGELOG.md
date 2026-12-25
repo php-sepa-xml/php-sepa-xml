@@ -1,28 +1,93 @@
 # Changelog
 
-## [Unreleased](https://github.com/php-sepa-xml/php-sepa-xml/compare/3.2.0...HEAD)
+## [Unreleased](https://github.com/php-sepa-xml/php-sepa-xml/compare/3.3.0...HEAD)
+
+## [3.3.0](https://github.com/php-sepa-xml/php-sepa-xml/compare/3.2.0...3.3.0) - 2026-12-25
+
+### Highlights
+
+- New formats: `pain.001.001.11`, `pain.001.001.13` and `pain.008.001.12`.
+- The debtor's postal address is written on credit transfers.
+- Several inputs that produced a wrong or schema-invalid file now give a correct file or throw.
+
+### Upgrade notes
+
+No public or protected method signature changes. The following inputs behave differently than in 3.2.0.
+
+**Now throws**
+
+- A transfer amount of zero or below, and a EUR amount above 999999999.99 (#265).
+- A direct debit `PaymentInformation` without transfers, and a direct debit transfer without a mandate ID or mandate sign date: `InvalidTransferFileConfiguration` (#282). A mandate ID that is blank counts as missing. With the default sanitiser this includes an ID made only of characters it replaces, such as `'___'` or `'€'`.
+- In `pain.008.002.02` and `pain.008.003.02`, an amended debtor account without the original IBAN (#271).
+
+**Output changes**
+
+- Group header totals (`NbOfTxs`, `CtrlSum`) are computed from the attached payments when the file is rendered. Totals set by hand with `GroupHeader::setNumberOfTransactions()` or `setControlSumCents()` on a header that belongs to a transfer file are overwritten (#284).
+- Credit transfers: `setOrigin*` address values are now written as `PstlAdr` in `Dbtr`, and a creditor town, street etc. without a country now gives a `PstlAdr` in `Cdtr` (#267).
+- Address values of `'0'` are written, for example `<Flr>0</Flr>` for a ground floor. This applies to street, building, floor, post code and town, and to address lines. A country of `'0'` is still left out (#283).
+- An address line of `'0'` counts towards the number of `<AdrLine>` elements. The `002` and `003` variants allow two, so `['A', '0', 'B']` now fails XSD validation there (#283).
+- Empty address lines are skipped in direct debits, as they already were in credit transfers (#280).
+- A BIC of `''` behaves like `null` (#281).
+- Fixed element order in `InitgPty/OrgId/Othr` and `AmdmntInfDtls` (#266), and the initiating party ID in `pain.001.002.03` and `pain.001.003.03` (#270).
+
+**Other**
+
+- A facade can be rendered again after a render that threw: each payment is written once (#284).
+- `setServiceLevelCode()` rejects a value with the message `Invalid Service Level Code: <value>`. It said `Invalid Local Instrument Code` before (#286).
+
+### What's Changed
+
+* Update CHANGELOG.md by @BorislavSabev in https://github.com/php-sepa-xml/php-sepa-xml/pull/257
+* docs: list pain.001.001.10 and pain.008.001.09 in README by @BorislavSabev in https://github.com/php-sepa-xml/php-sepa-xml/pull/258
+* Fix Rector config for Rector 2.9+ by @BorislavSabev in https://github.com/php-sepa-xml/php-sepa-xml/pull/263
+* Add pain.001.001.11, pain.001.001.13 and pain.008.001.12 support by @BorislavSabev in https://github.com/php-sepa-xml/php-sepa-xml/pull/264
+* Add pain.001.001.11, pain.001.001.13 and pain.008.001.12 support by @guillaume-sainthillier in https://github.com/php-sepa-xml/php-sepa-xml/pull/252
+* Validate transfer amounts: at least 1 cent, EUR up to 999999999.99 by @BorislavSabev in https://github.com/php-sepa-xml/php-sepa-xml/pull/265
+* Reject transfer amounts outside 1 to 99999999999 cents by @SashaMIT in https://github.com/php-sepa-xml/php-sepa-xml/pull/259
+* Fix XSD element order in InitgPty/OrgId/Othr and AmdmntInfDtls by @BorislavSabev in https://github.com/php-sepa-xml/php-sepa-xml/pull/266
+* Support the debtor's postal address on credit transfers by @BorislavSabev in https://github.com/php-sepa-xml/php-sepa-xml/pull/267
+* Fix invalid initiating party ID in pain.001.002.03 and pain.001.003.03 by @BorislavSabev in https://github.com/php-sepa-xml/php-sepa-xml/pull/270
+* Fix amended debtor account in pain.008.002.02 and pain.008.003.02 by @BorislavSabev in https://github.com/php-sepa-xml/php-sepa-xml/pull/271
+* Fix duplicate 3.2.0 changelog entry and the workflow that caused it by @BorislavSabev in https://github.com/php-sepa-xml/php-sepa-xml/pull/272
+* docs: correct where string sanitisation happens by @BorislavSabev in https://github.com/php-sepa-xml/php-sepa-xml/pull/279
+* docs: correct two statements in the Sanitizer reference by @BorislavSabev in https://github.com/php-sepa-xml/php-sepa-xml/pull/285
+* Skip empty address lines in direct debits by @BorislavSabev in https://github.com/php-sepa-xml/php-sepa-xml/pull/280
+* Treat an empty-string BIC as missing by @BorislavSabev in https://github.com/php-sepa-xml/php-sepa-xml/pull/281
+* Reject direct debits without transfers or mandate data by @BorislavSabev in https://github.com/php-sepa-xml/php-sepa-xml/pull/282
+* Write address values of '0' instead of dropping them by @BorislavSabev in https://github.com/php-sepa-xml/php-sepa-xml/pull/283
+* Fix group header totals when transfers are added after the payment is attached by @BorislavSabev in https://github.com/php-sepa-xml/php-sepa-xml/pull/284
+* Fix the setServiceLevelCode() exception message; cover '0' address values in all formats by @BorislavSabev in https://github.com/php-sepa-xml/php-sepa-xml/pull/286
+
+### New Contributors
+
+* @guillaume-sainthillier made their first contribution in https://github.com/php-sepa-xml/php-sepa-xml/pull/252
+* @SashaMIT made their first contribution in https://github.com/php-sepa-xml/php-sepa-xml/pull/259
+
+**Full Changelog**: https://github.com/php-sepa-xml/php-sepa-xml/compare/3.2.0...3.3.0
 
 ## [3.2.0](https://github.com/php-sepa-xml/php-sepa-xml/compare/3.1.0...3.2.0) - 2026-09-14
+
 ### What's Changed
-* GHAs: (deps): Bump actions/checkout from 3 to 6 by @dependabot[bot] in https://github.com/php-sepa-xml/php-sepa-xml/pull/241
+
+* GHAs: (deps): Bump actions/checkout from 3 to 6 by @dependabot\[bot\] in https://github.com/php-sepa-xml/php-sepa-xml/pull/241
 * Update dependabot-auto-merge.yml to also commit. Note: this workflow … by @BorislavSabev in https://github.com/php-sepa-xml/php-sepa-xml/pull/243
-* GHAs: (deps): Bump stefanzweifel/git-auto-commit-action from 4 to 7 by @dependabot[bot] in https://github.com/php-sepa-xml/php-sepa-xml/pull/239
+* GHAs: (deps): Bump stefanzweifel/git-auto-commit-action from 4 to 7 by @dependabot\[bot\] in https://github.com/php-sepa-xml/php-sepa-xml/pull/239
 * Readd `<PmtTpInf>` with necessary conditions, which was dropped in v3.0 by @mkszepp in https://github.com/php-sepa-xml/php-sepa-xml/pull/245
 * Move ramsey/uuid to require-dev (#246) by @BorislavSabev in https://github.com/php-sepa-xml/php-sepa-xml/pull/247
-* GHAs: (deps): Bump actions/cache from 5 to 6 by @dependabot[bot] in https://github.com/php-sepa-xml/php-sepa-xml/pull/249
+* GHAs: (deps): Bump actions/cache from 5 to 6 by @dependabot\[bot\] in https://github.com/php-sepa-xml/php-sepa-xml/pull/249
 * Update phpunit.yml to generate the locales required by the test suite by @BorislavSabev in https://github.com/php-sepa-xml/php-sepa-xml/pull/251
 * Add creditor postal address support for Direct Debit (pain.008) by @sergcms in https://github.com/php-sepa-xml/php-sepa-xml/pull/250
-* GHAs: (deps): Bump actions/checkout from 6 to 7 by @dependabot[bot] in https://github.com/php-sepa-xml/php-sepa-xml/pull/248
+* GHAs: (deps): Bump actions/checkout from 6 to 7 by @dependabot\[bot\] in https://github.com/php-sepa-xml/php-sepa-xml/pull/248
 * Docs/restructure phase 1 by @BorislavSabev in https://github.com/php-sepa-xml/php-sepa-xml/pull/254
 * Move some properties to protected to even the API surface out by @BorislavSabev in https://github.com/php-sepa-xml/php-sepa-xml/pull/255
 * Add optional XSD validation by @BorislavSabev in https://github.com/php-sepa-xml/php-sepa-xml/pull/256
 
 ### New Contributors
+
 * @mkszepp made their first contribution in https://github.com/php-sepa-xml/php-sepa-xml/pull/245
 * @sergcms made their first contribution in https://github.com/php-sepa-xml/php-sepa-xml/pull/250
 
 **Full Changelog**: https://github.com/php-sepa-xml/php-sepa-xml/compare/3.1.0...3.2.0
-
 
 ## [3.1.0](https://github.com/php-sepa-xml/php-sepa-xml/compare/2.3.2...3.1.0) - 2026-05-04
 
@@ -36,13 +101,13 @@
 * Feature/as xml idempotency by @BorislavSabev in https://github.com/php-sepa-xml/php-sepa-xml/pull/236
 * Feature/issue 233 dk compliance by @BorislavSabev in https://github.com/php-sepa-xml/php-sepa-xml/pull/237
 * Update DEV tooling by @BorislavSabev in https://github.com/php-sepa-xml/php-sepa-xml/pull/238
-* GHAs: (deps): Bump dependabot/fetch-metadata from 2.4.0 to 3.1.0 by @dependabot[bot] in https://github.com/php-sepa-xml/php-sepa-xml/pull/242
-* GHAs: (deps): Bump actions/cache from 3 to 5 by @dependabot[bot] in https://github.com/php-sepa-xml/php-sepa-xml/pull/240
+* GHAs: (deps): Bump dependabot/fetch-metadata from 2.4.0 to 3.1.0 by @dependabot\[bot\] in https://github.com/php-sepa-xml/php-sepa-xml/pull/242
+* GHAs: (deps): Bump actions/cache from 3 to 5 by @dependabot\[bot\] in https://github.com/php-sepa-xml/php-sepa-xml/pull/240
 
 ### New Contributors
 
 * @MarkusBauer made their first contribution in https://github.com/php-sepa-xml/php-sepa-xml/pull/228
-* @dependabot[bot] made their first contribution in https://github.com/php-sepa-xml/php-sepa-xml/pull/242
+* @dependabot\[bot\] made their first contribution in https://github.com/php-sepa-xml/php-sepa-xml/pull/242
 
 **Full Changelog**: https://github.com/php-sepa-xml/php-sepa-xml/compare/3.0.0...3.1.0
 
@@ -149,7 +214,7 @@ Special thanks to our new contributors  @mkszepp, @larsiinger & @fidelodz for th
 **Closed issues:**
 
 - Payment Info CIF/NIF (id) Required [#98](https://github.com/php-sepa-xml/php-sepa-xml/issues/98)
-- [Question] Schema pain.008.002.02 is inofficial? [#91](https://github.com/php-sepa-xml/php-sepa-xml/issues/91)
+- \[Question\] Schema pain.008.002.02 is inofficial? [#91](https://github.com/php-sepa-xml/php-sepa-xml/issues/91)
 - Debitor name and end-to-end id not sanitized [#90](https://github.com/php-sepa-xml/php-sepa-xml/issues/90)
 - Impossible to add PstlAdr in format pain.008.001.02 [#88](https://github.com/php-sepa-xml/php-sepa-xml/issues/88)
 
@@ -179,7 +244,7 @@ Special thanks to our new contributors  @mkszepp, @larsiinger & @fidelodz for th
 **Closed issues:**
 
 - Batch Booking [#81](https://github.com/php-sepa-xml/php-sepa-xml/issues/81)
-- [PAIN.008.001.02] Dutch validation issues [#72](https://github.com/php-sepa-xml/php-sepa-xml/issues/72)
+- \[PAIN.008.001.02\] Dutch validation issues [#72](https://github.com/php-sepa-xml/php-sepa-xml/issues/72)
 
 **Merged pull requests:**
 
@@ -264,7 +329,7 @@ Special thanks to our new contributors  @mkszepp, @larsiinger & @fidelodz for th
 - Setters for organization id and identification scheme [#53](https://github.com/php-sepa-xml/php-sepa-xml/pull/53) ([Jontsa](https://github.com/Jontsa))
 - Better headers formatting [#51](https://github.com/php-sepa-xml/php-sepa-xml/pull/51) ([caseycs](https://github.com/caseycs))
 - Update README.md [#50](https://github.com/php-sepa-xml/php-sepa-xml/pull/50) ([BorislavSabev](https://github.com/BorislavSabev))
-- Update Util\StringHelper - add some more chars [#48](https://github.com/php-sepa-xml/php-sepa-xml/pull/48) ([BorislavSabev](https://github.com/BorislavSabev))
+- Update Util\\StringHelper - add some more chars [#48](https://github.com/php-sepa-xml/php-sepa-xml/pull/48) ([BorislavSabev](https://github.com/BorislavSabev))
 - Update string helper [#46](https://github.com/php-sepa-xml/php-sepa-xml/pull/46) ([monofone](https://github.com/monofone))
 - Directdebit bic optional [#45](https://github.com/php-sepa-xml/php-sepa-xml/pull/45) ([monofone](https://github.com/monofone))
 - Fix #43 [#44](https://github.com/php-sepa-xml/php-sepa-xml/pull/44) ([amenk](https://github.com/amenk))
@@ -358,8 +423,8 @@ Special thanks to our new contributors  @mkszepp, @larsiinger & @fidelodz for th
 **Merged pull requests:**
 
 - Fixed: Custom EndToEndId in DirectDebits [#6](https://github.com/php-sepa-xml/php-sepa-xml/pull/6) ([BenjaminPaap](https://github.com/BenjaminPaap))
-- [TASK] Fixed travis build state [#5](https://github.com/php-sepa-xml/php-sepa-xml/pull/5) ([monofone](https://github.com/monofone))
-- [TASK] Changed the order for creating the timestamp [#3](https://github.com/php-sepa-xml/php-sepa-xml/pull/3) ([monofone](https://github.com/monofone))
+- \[TASK\] Fixed travis build state [#5](https://github.com/php-sepa-xml/php-sepa-xml/pull/5) ([monofone](https://github.com/monofone))
+- \[TASK\] Changed the order for creating the timestamp [#3](https://github.com/php-sepa-xml/php-sepa-xml/pull/3) ([monofone](https://github.com/monofone))
 - Allow setting an optional EndToEndId [#1](https://github.com/php-sepa-xml/php-sepa-xml/pull/1) ([BenjaminPaap](https://github.com/BenjaminPaap))
 
 ## [0.10.1](https://github.com/php-sepa-xml/php-sepa-xml/tree/0.10.1) (2013-12-19)
