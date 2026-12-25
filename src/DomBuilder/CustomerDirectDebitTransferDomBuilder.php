@@ -202,31 +202,31 @@ class CustomerDirectDebitTransferDomBuilder extends BaseDomBuilder
 
             // Variants 2 and 3 only support Country and AddressLine
             if (!in_array($this->messageFormat->getVariant(), [2,3])) {
-                if (!empty($transactionInformation->getStreetName())) {
+                if ((string) $transactionInformation->getStreetName() !== '') {
                     $postalAddress->appendChild($this->createElement('StrtNm', $transactionInformation->getStreetName()));
                 }
 
-                if (!empty($transactionInformation->getBuildingNumber())) {
+                if ((string) $transactionInformation->getBuildingNumber() !== '') {
                     $postalAddress->appendChild($this->createElement('BldgNb', $transactionInformation->getBuildingNumber()));
                 }
 
-                if (!empty($transactionInformation->getFloorNumber())
+                if ((string) $transactionInformation->getFloorNumber() !== ''
                     && $this->messageFormat->getVariant() == 1
                     && $this->messageFormat->getVersion() >= 8
                 ) {
                     $postalAddress->appendChild($this->createElement('Flr', $transactionInformation->getFloorNumber()));
                 }
 
-                if (!empty($transactionInformation->getPostCode())) {
+                if ((string) $transactionInformation->getPostCode() !== '') {
                     $postalAddress->appendChild($this->createElement('PstCd', $transactionInformation->getPostCode()));
                 }
 
-                if (!empty($transactionInformation->getTownName())) {
+                if ((string) $transactionInformation->getTownName() !== '') {
                     $postalAddress->appendChild($this->createElement('TwnNm', $transactionInformation->getTownName()));
                 }
             }
 
-            if (!empty($transactionInformation->getCountry())) {
+            if ((string) $transactionInformation->getCountry() !== '') {
                 $postalAddress->appendChild($this->createElement('Ctry', $transactionInformation->getCountry()));
             }
             if (!empty($transactionInformation->getPostalAddress())) {

@@ -338,7 +338,7 @@ abstract class BaseDomBuilder implements DomBuilderInterface
 
         $postalAddress = $this->createElement('PstlAdr');
         foreach ($fields as $name => $value) {
-            if (!empty($value)) {
+            if ((string) $value !== '') {
                 $postalAddress->appendChild($this->createElement($name, $value));
             }
         }
