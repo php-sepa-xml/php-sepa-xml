@@ -46,7 +46,7 @@ For SEPA Direct Debit to a non-EEA debtor, the XML requires a structured `<PstlA
 
 ## Character set: ISO 20022 has a SEPA-approved subset
 
-Non-conforming characters (cyrillic, accented variants, emoji, ...) are sanitised via `Digitick\Sepa\Util\Sanitizer` before being written to the DOM. The default sanitiser is `StringHelper::sanitizeString`. Override with `Sanitizer::setSanitizer(callable)` if you need custom rules. See [Custom sanitization](guides/custom-sanitization.md).
+Non-conforming characters (cyrillic, accented variants, emoji, ...) in names, remittance information and other text fields are sanitised via `Digitick\Sepa\Util\Sanitizer` when the constructor or setter runs, not when the XML is built. Some fields are not sanitised, including the message ID, payment ID, instruction ID, IBAN, BIC and the address lines from `setPostalAddress()`; see [Which fields are sanitised](reference/classes/sanitizer.md#which-fields-are-sanitised). The default sanitiser is `StringHelper::sanitizeString`. Override with `Sanitizer::setSanitizer(callable)` if you need custom rules, before you set any values. See [Custom sanitization](guides/custom-sanitization.md).
 
 ## `endToEndId` vs `instructionId` vs `UUID`
 
