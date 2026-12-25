@@ -54,6 +54,9 @@ class CustomerDirectDebitTransferFile extends BaseTransferFile
             if ((string)$payment->getCreditorId() === '') {
                 throw new InvalidTransferFileConfiguration('Payment must contain a CreditorSchemeId');
             }
+            if (count($payment->getTransfers()) === 0) {
+                throw new InvalidTransferFileConfiguration('PaymentInformation must at least contain one payment');
+            }
             foreach ($payment->getTransfers() as $transfer) {
                 if (!$transfer instanceof CustomerDirectDebitTransferInformation) {
                     throw new InvalidTransferTypeException(sprintf(
@@ -63,6 +66,18 @@ class CustomerDirectDebitTransferFile extends BaseTransferFile
                     ));
                 }
                 $this->validateTransferAmount($transfer);
+                if ((string)$transfer->getMandateId() === '') {
+                    throw new InvalidTransferFileConfiguration(sprintf(
+                        'Transfer must contain a mandate ID, set it via setMandateId (EndToEndId: %s)',
+                        $transfer->getEndToEndIdentification()
+                    ));
+                }
+                if ($transfer->getMandateSignDate() === null) {
+                    throw new InvalidTransferFileConfiguration(sprintf(
+                        'Transfer must contain a mandate sign date, set it via setMandateSignDate (EndToEndId: %s)',
+                        $transfer->getEndToEndIdentification()
+                    ));
+                }
             }
         }
     }

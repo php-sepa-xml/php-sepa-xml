@@ -32,11 +32,11 @@ Inherited from `BaseTransferInformation`.
 
 ### `setMandateId(string $mandateId): void`
 
-`<MndtRltdInf><MndtId>`. The unique mandate reference your debtor signed. Required for SDD — missing values produce empty XML elements that banks will reject.
+`<MndtRltdInf><MndtId>`. The unique mandate reference your debtor signed. Required for SDD — `CustomerDirectDebitTransferFile::validate()` enforces presence.
 
 ### `setMandateSignDate(DateTimeInterface $mandateSignDate): void`
 
-`<DtOfSgntr>`. The date the mandate was signed. Note that the facade entry point accepts either a `DateTimeInterface` or a `d.m.Y` string — direct construction requires `DateTimeInterface`. See [Gotchas](../../gotchas.md).
+`<DtOfSgntr>`. The date the mandate was signed. Required for SDD — `CustomerDirectDebitTransferFile::validate()` enforces presence. Note that the facade entry point accepts either a `DateTimeInterface` or a `d.m.Y` string — direct construction requires `DateTimeInterface`. See [Gotchas](../../gotchas.md).
 
 ### `setFinalCollectionDate(DateTimeInterface $finalCollectionDate): void`
 

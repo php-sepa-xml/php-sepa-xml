@@ -70,12 +70,13 @@ Same as the facade's `asDOC` but on the lower-level builder. Mutations between `
 | (CT) All transfers are `CustomerCreditTransferInformation`      | `CustomerCreditTransferFile`      | `InvalidTransferTypeException`     |
 | (DD) PaymentInformation has a `sequenceType`                    | `CustomerDirectDebitTransferFile` | `InvalidTransferFileConfiguration` |
 | (DD) PaymentInformation has a `creditorId`                      | `CustomerDirectDebitTransferFile` | `InvalidTransferFileConfiguration` |
+| (DD) Each PaymentInformation has ≥1 transfer                    | `CustomerDirectDebitTransferFile` | `InvalidTransferFileConfiguration` |
 | (DD) All transfers are `CustomerDirectDebitTransferInformation` | `CustomerDirectDebitTransferFile` | `InvalidTransferTypeException`     |
+| (DD) Each transfer has a `mandateId` and a `mandateSignDate`    | `CustomerDirectDebitTransferFile` | `InvalidTransferFileConfiguration` |
 | EUR transfers do not exceed `99999999999` cents                 | Both transfer files               | `InvalidTransferFileConfiguration` |
 
 ### What `validate()` does **not** check
 
-- Per-transfer mandate fields (`mandateId`, `mandateSignDate`) — missing values produce empty XML elements that banks will reject.
 - IBAN format / checksum.
 - BIC format.
 - Whether a non-EUR amount fits in your domestic currency rules.
