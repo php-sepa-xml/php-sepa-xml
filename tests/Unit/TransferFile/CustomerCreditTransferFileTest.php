@@ -2,6 +2,8 @@
 
 namespace Digitick\Sepa\Tests\Unit\TransferFile;
 
+use Digitick\Sepa\DomBuilder\CustomerCreditTransferDomBuilder;
+use Digitick\Sepa\DomBuilder\DomBuilderFactory;
 use Digitick\Sepa\Exception\InvalidTransferFileConfiguration;
 use Digitick\Sepa\Exception\InvalidTransferTypeException;
 use Digitick\Sepa\GroupHeader;
@@ -78,12 +80,75 @@ class CustomerCreditTransferFileTest extends TestCase
         $this->addToAssertionCount(1);
     }
 
+    public function testValidateAcceptsMaximumEurAmount(): void
+    {
+        $this->newFileWithAmount(99999999999)->validate();
+        $this->addToAssertionCount(1);
+    }
+
+    public function testValidateThrowsWhenEurAmountExceedsMaximum(): void
+    {
+        $file = $this->newFileWithAmount(100000000000);
+
+        $this->expectException(InvalidTransferFileConfiguration::class);
+        $this->expectExceptionMessage('EUR transfer amount must not exceed 99999999999 cents, got: 100000000000');
+        $file->validate();
+    }
+
+    public function testRenderingThrowsWhenEurAmountExceedsMaximum(): void
+    {
+        $file = $this->newFileWithAmount(100000000000);
+
+        $this->expectException(InvalidTransferFileConfiguration::class);
+        $this->expectExceptionMessage('EUR transfer amount must not exceed');
+        DomBuilderFactory::createDomBuilder($file, 'pain.001.001.09');
+    }
+
+    /**
+     * @dataProvider genericFormatProvider
+     */
+    public function testAmountAboveEurMaximumIsAcceptedForOtherCurrencies(string $painFormat): void
+    {
+        $file = $this->newFileWithAmount(150000000000, 'HUF');
+
+        $domBuilder = new CustomerCreditTransferDomBuilder($painFormat);
+        $file->accept($domBuilder);
+
+        $this->assertStringContainsString('<InstdAmt Ccy="HUF">1500000000.00</InstdAmt>', $domBuilder->asXml());
+        $this->assertSame([], $domBuilder->getSchemaValidationErrors());
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function genericFormatProvider(): iterable
+    {
+        yield 'pain.001.001.03' => ['pain.001.001.03'];
+        yield 'pain.001.001.09' => ['pain.001.001.09'];
+        yield 'pain.001.001.13' => ['pain.001.001.13'];
+    }
+
     public function testGetGroupHeaderReturnsInjectedInstance(): void
     {
         $header = new GroupHeader('MSG', 'Acme');
         $file = new CustomerCreditTransferFile($header);
 
         $this->assertSame($header, $file->getGroupHeader());
+    }
+
+    private function newFileWithAmount(int $amount, string $currency = 'EUR'): CustomerCreditTransferFile
+    {
+        $transfer = new CustomerCreditTransferInformation($amount, 'DE12500105170648489890', 'Alice');
+        $transfer->setCurrency($currency);
+        $transfer->setRemittanceInformation('Invoice 1');
+
+        $payment = new PaymentInformation('pay1', 'DE12500105170648489890', 'DEUTDEFF', 'Origin', $currency);
+        $payment->addTransfer($transfer);
+
+        $file = new CustomerCreditTransferFile(new GroupHeader('MSG', 'Acme'));
+        $file->addPaymentInformation($payment);
+
+        return $file;
     }
 
     private function newValidPayment(): PaymentInformation

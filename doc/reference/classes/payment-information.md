@@ -26,7 +26,7 @@ public function __construct(
 - **`$originAccountIBAN`** — the debtor IBAN (credit transfer) or creditor IBAN (direct debit). Renamed contextually by the DomBuilder.
 - **`$originAgentBIC`** — BIC of the originating bank. `null` is acceptable for newer pain versions; combine with `BaseDomBuilder::setOmitAgentElementIfBicMissing(true)` to suppress the `<Agt>` element entirely.
 - **`$originName`** — the party name on the originating account.
-- **`$originAccountCurrency`** — three-letter ISO currency. SEPA payments are EUR; only override for multi-currency wrappers.
+- **`$originAccountCurrency`** — three-letter ISO currency of the debtor account, written for credit transfers only. It doesn't affect the transfer amounts: those use the currency set with `setCurrency()` on each transfer. SEPA payments are EUR. See [Gotchas](../../gotchas.md#currency-defaults-to-eur-set-it-on-each-transfer).
 
 ## Sequence type constants (direct debit only)
 

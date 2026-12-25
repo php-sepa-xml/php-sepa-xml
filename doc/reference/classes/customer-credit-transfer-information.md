@@ -23,7 +23,7 @@ public function __construct(
 
 Inherited from `BaseTransferInformation`.
 
-- **`$amount`** — **integer cents**, not euros. `500` means 5.00 EUR. See [Gotchas](../../gotchas.md).
+- **`$amount`** — **integer cents**, not euros. `500` means 5.00 EUR. Must be at least 1. See [Gotchas](../../gotchas.md).
 - **`$iban`** — creditor IBAN (the recipient).
 - **`$name`** — creditor name.
 - **`$identification`** — used as the initial `EndToEndIdentification` when set. Optional; if omitted, the facade fills it in as `paymentId + transferIndex`, and the direct flow leaves it null until you call `setEndToEndIdentification`.

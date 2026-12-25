@@ -44,7 +44,8 @@ class BaseTransferInformation implements TransferInformationInterface
     protected $bic;
 
     /**
-     * Amount in cents; must be between 1 and 99999999999
+     * Amount in cents; must be at least 1. For EUR the maximum is 99999999999,
+     * which is checked when the transfer file is validated.
      *
      * @var int
      */
@@ -195,12 +196,18 @@ class BaseTransferInformation implements TransferInformationInterface
     protected $ultimateDebtorName;
 
     /**
-     * @param int $amount amount in cents
+     * @param int $amount amount in cents, at least 1
+     *
+     * @throws InvalidArgumentException
      */
     public function __construct(int $amount, string $iban, string $name, ?string $identification = null)
     {
         if (null === $identification) {
             $identification = $name;
+        }
+
+        if ($amount < 1) {
+            throw new InvalidArgumentException('Amount must be at least 1 cent');
         }
 
         $this->transferAmount = $amount;

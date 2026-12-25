@@ -35,6 +35,7 @@ Runs as part of `accept(DomBuilder)` — you don't normally call it directly. En
 - At least one `PaymentInformation` is attached (inherited check).
 - Each `PaymentInformation` contains at least one transfer. Throws `InvalidTransferFileConfiguration` otherwise.
 - Every transfer is an instance of `CustomerCreditTransferInformation`. Throws `InvalidTransferTypeException` if a direct-debit transfer leaks in.
+- No EUR transfer exceeds `99999999999` cents (999999999.99 EUR). Throws `InvalidTransferFileConfiguration` otherwise. Amounts in other currencies are not checked.
 
 ### `accept(DomBuilderInterface $domBuilder): void`
 

@@ -23,7 +23,7 @@ public function __construct(
 
 Inherited from `BaseTransferInformation`.
 
-- **`$amount`** — integer cents.
+- **`$amount`** — integer cents. Must be at least 1.
 - **`$iban`** — debtor IBAN (the party being debited).
 - **`$name`** — debtor name.
 - **`$identification`** — optional initial `EndToEndIdentification`.

@@ -63,21 +63,22 @@ Same as the facade's `asDOC` but on the lower-level builder. Mutations between `
 
 ### What `validate()` checks
 
-| Check                                                     | Class                           | Exception                            |
-|-----------------------------------------------------------|---------------------------------|--------------------------------------|
-| At least one `PaymentInformation` attached                | `BaseTransferFile`              | `InvalidTransferFileConfiguration`   |
-| (CT) Each PaymentInformation has ≥1 transfer              | `CustomerCreditTransferFile`    | `InvalidTransferFileConfiguration`   |
-| (CT) All transfers are `CustomerCreditTransferInformation`| `CustomerCreditTransferFile`    | `InvalidTransferTypeException`       |
-| (DD) PaymentInformation has a `sequenceType`              | `CustomerDirectDebitTransferFile` | `InvalidTransferFileConfiguration` |
-| (DD) PaymentInformation has a `creditorId`                | `CustomerDirectDebitTransferFile` | `InvalidTransferFileConfiguration` |
-| (DD) All transfers are `CustomerDirectDebitTransferInformation` | `CustomerDirectDebitTransferFile` | `InvalidTransferTypeException` |
+| Check                                                           | Class                             | Exception                          |
+|-----------------------------------------------------------------|-----------------------------------|------------------------------------|
+| At least one `PaymentInformation` attached                      | `BaseTransferFile`                | `InvalidTransferFileConfiguration` |
+| (CT) Each PaymentInformation has ≥1 transfer                    | `CustomerCreditTransferFile`      | `InvalidTransferFileConfiguration` |
+| (CT) All transfers are `CustomerCreditTransferInformation`      | `CustomerCreditTransferFile`      | `InvalidTransferTypeException`     |
+| (DD) PaymentInformation has a `sequenceType`                    | `CustomerDirectDebitTransferFile` | `InvalidTransferFileConfiguration` |
+| (DD) PaymentInformation has a `creditorId`                      | `CustomerDirectDebitTransferFile` | `InvalidTransferFileConfiguration` |
+| (DD) All transfers are `CustomerDirectDebitTransferInformation` | `CustomerDirectDebitTransferFile` | `InvalidTransferTypeException`     |
+| EUR transfers do not exceed `99999999999` cents                 | Both transfer files               | `InvalidTransferFileConfiguration` |
 
 ### What `validate()` does **not** check
 
 - Per-transfer mandate fields (`mandateId`, `mandateSignDate`) — missing values produce empty XML elements that banks will reject.
 - IBAN format / checksum.
 - BIC format.
-- Whether the amount fits in your domestic currency rules.
+- Whether a non-EUR amount fits in your domestic currency rules.
 - XSD conformance — see below.
 
 ## XSD validation

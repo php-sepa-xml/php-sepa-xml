@@ -27,9 +27,15 @@ use Digitick\Sepa\DomBuilder\DomBuilderInterface;
 use Digitick\Sepa\Exception\InvalidTransferFileConfiguration;
 use Digitick\Sepa\GroupHeader;
 use Digitick\Sepa\PaymentInformation;
+use Digitick\Sepa\TransferInformation\TransferInformationInterface;
 
 abstract class BaseTransferFile implements TransferFileInterface
 {
+    /**
+     * Maximum amount of a single EUR transfer in cents (999999999.99 EUR), as defined by the EPC guidelines
+     */
+    private const MAX_EUR_AMOUNT_CENTS = 99999999999;
+
     /**
      * @var GroupHeader
      */
@@ -84,6 +90,22 @@ abstract class BaseTransferFile implements TransferFileInterface
     {
         if (count($this->paymentInformations) === 0) {
             throw new InvalidTransferFileConfiguration('No PaymentInformation available, add a PaymentInformation via addPaymentInformation()');
+        }
+    }
+
+    /**
+     * The limit only applies to EUR, the ISO 20022 schemas have no fixed maximum for other currencies.
+     *
+     * @throws InvalidTransferFileConfiguration
+     */
+    protected function validateTransferAmount(TransferInformationInterface $transfer): void
+    {
+        if ($transfer->getCurrency() === 'EUR' && $transfer->getTransferAmount() > self::MAX_EUR_AMOUNT_CENTS) {
+            throw new InvalidTransferFileConfiguration(sprintf(
+                'EUR transfer amount must not exceed %d cents, got: %d',
+                self::MAX_EUR_AMOUNT_CENTS,
+                $transfer->getTransferAmount()
+            ));
         }
     }
 }
