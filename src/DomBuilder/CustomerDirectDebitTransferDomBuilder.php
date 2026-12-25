@@ -233,7 +233,9 @@ class CustomerDirectDebitTransferDomBuilder extends BaseDomBuilder
                 $postalAddressData = $transactionInformation->getPostalAddress();
                 if (is_array($postalAddressData)) {
                     foreach ($postalAddressData as $postalAddressLine) {
-                        $postalAddress->appendChild($this->createElement('AdrLine', $postalAddressLine));
+                        if ((string) $postalAddressLine !== '') {
+                            $postalAddress->appendChild($this->createElement('AdrLine', $postalAddressLine));
+                        }
                     }
                 } else {
                     $postalAddress->appendChild($this->createElement('AdrLine', $postalAddressData));

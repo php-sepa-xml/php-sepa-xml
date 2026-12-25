@@ -32,6 +32,7 @@ Both flags default to `false`, so existing callers are unaffected.
 > `<CdtrAgt>` / `<DbtrAgt>` wrapper when the corresponding BIC is missing,
 > instead of emitting `<Othr><Id>NOTPROVIDED</Id></Othr>`. Applied at all
 > four agent-element call sites (SCT and SDD, payment and transfer levels).
+> `null` and an empty string both count as a missing BIC.
 
 Set the flags on the facade instance before adding transfers:
 

@@ -129,6 +129,26 @@ class DkComplianceTest extends TestCase
         $this->assertSame(0, $xpath->query('//ns:PmtInf/ns:CdtrAgt')->length);
     }
 
+    public function testSctOmitsAgentElementsWhenBicIsEmptyStringAndFlagSet(): void
+    {
+        $xpath = $this->renderSct(function (CustomerCreditTransferDomBuilder $builder): void {
+            $builder->setOmitAgentElementIfBicMissing(true);
+        }, /* transferBic */ '', /* originBic */ '');
+
+        $this->assertSame(0, $xpath->query('//ns:CdtTrfTxInf/ns:CdtrAgt')->length);
+        $this->assertSame(0, $xpath->query('//ns:PmtInf/ns:DbtrAgt')->length);
+    }
+
+    public function testSddOmitsAgentElementsWhenBicIsEmptyStringAndFlagSet(): void
+    {
+        $xpath = $this->renderSdd(function (CustomerDirectDebitTransferDomBuilder $builder): void {
+            $builder->setOmitAgentElementIfBicMissing(true);
+        }, /* transferBic */ '', /* originBic */ '');
+
+        $this->assertSame(0, $xpath->query('//ns:DrctDbtTxInf/ns:DbtrAgt')->length);
+        $this->assertSame(0, $xpath->query('//ns:PmtInf/ns:CdtrAgt')->length);
+    }
+
     // ---------- Integration: full DK-compliant pain.001.001.03 --------------
 
     public function testDkCompliantPain00100103FileHasExpectedStructure(): void
@@ -216,7 +236,76 @@ class DkComplianceTest extends TestCase
         $this->assertStringNotContainsString('<CdtrAgt>', $xml);
     }
 
+    /**
+     * @dataProvider omitFlagProvider
+     */
+    public function testCreditFacadeTreatsEmptyStringBicAsMissing(bool $omitAgent): void
+    {
+        $facade = TransferFileFacadeFactory::createCustomerCredit('MSG', 'Me', self::SCT_PAIN);
+        $facade->setOmitAgentElementIfBicMissing($omitAgent);
+        $facade->addPaymentInfo('p', [
+            'id' => 'p',
+            'debtorName' => 'Me',
+            'debtorAccountIBAN' => 'DE88500105173441451911',
+            'debtorAgentBIC' => '',
+        ]);
+        $facade->addTransfer('p', [
+            'amount' => 100,
+            'creditorIban' => 'DE40500105174181777145',
+            'creditorBic' => '',
+            'creditorName' => 'Bob',
+            'remittanceInformation' => 'x',
+        ]);
+
+        $this->assertAgentsTreatedAsMissing($this->xpath($facade->asXML(), self::SCT_PAIN), $omitAgent);
+    }
+
+    /**
+     * @dataProvider omitFlagProvider
+     */
+    public function testDirectDebitFacadeTreatsEmptyStringBicAsMissing(bool $omitAgent): void
+    {
+        $facade = TransferFileFacadeFactory::createDirectDebit('MSG', 'Me', self::SDD_PAIN);
+        $facade->setOmitAgentElementIfBicMissing($omitAgent);
+        $facade->addPaymentInfo('p', [
+            'id' => 'p',
+            'creditorName' => 'Me',
+            'creditorAccountIBAN' => 'DE88500105173441451911',
+            'creditorAgentBIC' => '',
+            'seqType' => PaymentInformation::S_ONEOFF,
+            'creditorId' => 'DE67ZZZ00000123456',
+        ]);
+        $facade->addTransfer('p', [
+            'amount' => 100,
+            'debtorIban' => 'DE40500105174181777145',
+            'debtorBic' => '',
+            'debtorName' => 'Bob',
+            'debtorMandate' => 'M1',
+            'debtorMandateSignDate' => '2022-05-15',
+            'remittanceInformation' => 'x',
+        ]);
+
+        $this->assertAgentsTreatedAsMissing($this->xpath($facade->asXML(), self::SDD_PAIN), $omitAgent);
+    }
+
+    public static function omitFlagProvider(): iterable
+    {
+        return [
+            'flag off' => [false],
+            'flag on' => [true],
+        ];
+    }
+
     // ---------- Helpers -----------------------------------------------------
+
+    private function assertAgentsTreatedAsMissing(\DOMXPath $xpath, bool $omitAgent): void
+    {
+        $expected = $omitAgent ? 0 : 2;
+
+        $this->assertSame(0, $xpath->query('//ns:BIC')->length);
+        $this->assertSame($expected, $xpath->query('//ns:DbtrAgt | //ns:CdtrAgt')->length);
+        $this->assertSame($expected, $xpath->query('//ns:FinInstnId/ns:Othr/ns:Id[. = "NOTPROVIDED"]')->length);
+    }
 
     /**
      * @param callable(CustomerCreditTransferDomBuilder): void $configureBuilder
