@@ -2,8 +2,8 @@
 
 namespace Digitick\Sepa\Tests\Unit\TransferInformation;
 
-use Digitick\Sepa\TransferInformation\CustomerCreditTransferInformation;
 use Digitick\Sepa\Exception\InvalidArgumentException;
+use Digitick\Sepa\TransferInformation\CustomerCreditTransferInformation;
 use Digitick\Sepa\Util\Sanitizer;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
@@ -30,10 +30,16 @@ class CustomerCreditTransferInformationTest extends TestCase
         new CustomerCreditTransferInformation(0, 'DE12500105170648489890', 'Their Corp');
     }
 
-    public function testAmountAboveDocumentedMaximumIsRejected(): void
+    public function testNegativeAmountIsRejected(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        new CustomerCreditTransferInformation(100000000000, 'DE12500105170648489890', 'Their Corp');
+        new CustomerCreditTransferInformation(-1, 'DE12500105170648489890', 'Their Corp');
+    }
+
+    public function testAmountAboveEurMaximumIsAcceptedByConstructor(): void
+    {
+        $information = new CustomerCreditTransferInformation(100000000000, 'DE12500105170648489890', 'Their Corp');
+        $this->assertSame(100000000000, $information->getTransferAmount());
     }
 
     public function testOneCentIsAccepted(): void

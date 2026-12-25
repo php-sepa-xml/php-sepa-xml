@@ -31,6 +31,7 @@ Runs as part of `accept(DomBuilder)`. Enforces, in addition to the inherited "at
 - Every `PaymentInformation` has a non-empty sequence type (`setSequenceType` was called). Throws `InvalidTransferFileConfiguration` with message `"Payment must contain a SequenceType"`.
 - Every `PaymentInformation` has a non-empty creditor ID (`setCreditorId`). Throws `InvalidTransferFileConfiguration` with `"Payment must contain a CreditorSchemeId"`.
 - Every transfer is an instance of `CustomerDirectDebitTransferInformation`. Throws `InvalidTransferTypeException` if a credit-transfer instance leaks in.
+- No EUR transfer exceeds `99999999999` cents (999999999.99 EUR). Throws `InvalidTransferFileConfiguration` otherwise. Amounts in other currencies are not checked.
 
 > ⚠️ **Gotcha**
 >

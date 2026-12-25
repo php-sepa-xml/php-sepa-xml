@@ -58,6 +58,7 @@ class CustomerCreditTransferFile extends BaseTransferFile
                         get_class($transfer)
                     ));
                 }
+                $this->validateTransferAmount($transfer);
             }
         }
     }

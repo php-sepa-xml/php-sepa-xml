@@ -20,6 +20,7 @@ Base class for everything in the namespace. Catch this when you want a single ca
 Thrown when caller-supplied data is rejected before any XML is written. Typical triggers:
 
 - Invalid pain message name passed to `MessageFormat::__construct` (does not match `pain.NNN.NNN.NN`).
+- Transfer amount below 1 cent passed to a transfer information constructor.
 - Invalid `paymentMethod`, `localInstrumentCode`, or `instructionPriority` on `PaymentInformation`.
 - Reusing a `$paymentName` already added on a facade (`CustomerCreditFacade::addPaymentInfo` / `CustomerDirectDebitFacade::addPaymentInfo`).
 - `addTransfer` called with a `$paymentName` that doesn't exist on the facade.
@@ -37,11 +38,12 @@ Defined but currently unreferenced from production code paths. Reserved for futu
 
 **Extends:** `Digitick\Sepa\Exception\Exception`
 
-Thrown by `validate()` on the transfer files when the assembled object graph is incomplete:
+Thrown by `validate()` on the transfer files when the assembled object graph is incomplete or invalid:
 
 - `BaseTransferFile::validate` — no `PaymentInformation` attached.
 - `CustomerCreditTransferFile::validate` — a `PaymentInformation` has zero transfers.
 - `CustomerDirectDebitTransferFile::validate` — `PaymentInformation` missing `sequenceType` or `creditorId`.
+- Both files — a EUR transfer above `99999999999` cents (999999999.99 EUR). Amounts in other currencies are not checked.
 
 > ⚠️ **Gotcha**
 >

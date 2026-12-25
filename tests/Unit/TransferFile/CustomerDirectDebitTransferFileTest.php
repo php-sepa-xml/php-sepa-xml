@@ -95,6 +95,42 @@ class CustomerDirectDebitTransferFileTest extends TestCase
         $this->addToAssertionCount(1);
     }
 
+    public function testValidateAcceptsMaximumEurAmount(): void
+    {
+        $file = new CustomerDirectDebitTransferFile(new GroupHeader('MSG', 'Acme'));
+        $payment = $this->newValidPayment();
+        $payment->addTransfer($this->newValidTransfer(99999999999));
+        $file->addPaymentInformation($payment);
+
+        $file->validate();
+        $this->addToAssertionCount(1);
+    }
+
+    public function testValidateThrowsWhenEurAmountExceedsMaximum(): void
+    {
+        $file = new CustomerDirectDebitTransferFile(new GroupHeader('MSG', 'Acme'));
+        $payment = $this->newValidPayment();
+        $payment->addTransfer($this->newValidTransfer(100000000000));
+        $file->addPaymentInformation($payment);
+
+        $this->expectException(InvalidTransferFileConfiguration::class);
+        $this->expectExceptionMessage('EUR transfer amount must not exceed 99999999999 cents, got: 100000000000');
+        $file->validate();
+    }
+
+    public function testValidateAcceptsAmountAboveEurMaximumForOtherCurrencies(): void
+    {
+        $file = new CustomerDirectDebitTransferFile(new GroupHeader('MSG', 'Acme'));
+        $transfer = $this->newValidTransfer(150000000000);
+        $transfer->setCurrency('HUF');
+        $payment = $this->newValidPayment();
+        $payment->addTransfer($transfer);
+        $file->addPaymentInformation($payment);
+
+        $file->validate();
+        $this->addToAssertionCount(1);
+    }
+
     public function testGetGroupHeaderReturnsInjectedInstance(): void
     {
         $header = new GroupHeader('MSG', 'Acme');
