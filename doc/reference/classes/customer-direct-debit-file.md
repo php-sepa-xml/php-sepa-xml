@@ -39,7 +39,7 @@ Runs as part of `accept(DomBuilder)`. Enforces, in addition to the inherited "at
 
 ### `accept(DomBuilderInterface $domBuilder): void`
 
-Inherited. Same walk as the credit-transfer variant.
+Inherited. Same walk as the credit-transfer variant, including the recomputed `GroupHeader` totals.
 
 ## Related
 

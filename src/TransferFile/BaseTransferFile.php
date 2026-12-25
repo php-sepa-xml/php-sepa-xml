@@ -73,12 +73,29 @@ abstract class BaseTransferFile implements TransferFileInterface
     public function accept(DomBuilderInterface $domBuilder): void
     {
         $this->validate();
+        $this->updateGroupHeaderTotals();
         $domBuilder->visitTransferFile($this);
         $this->groupHeader->accept($domBuilder);
 
         foreach ($this->paymentInformations as $paymentInformation) {
             $paymentInformation->accept($domBuilder);
         }
+    }
+
+    /**
+     * Transfers can be added to a payment after it was attached, so the totals collected by
+     * addPaymentInformation() may be outdated when the file is rendered.
+     */
+    private function updateGroupHeaderTotals(): void
+    {
+        $numberOfTransactions = 0;
+        $controlSumCents = 0;
+        foreach ($this->paymentInformations as $paymentInformation) {
+            $numberOfTransactions += $paymentInformation->getNumberOfTransactions();
+            $controlSumCents += $paymentInformation->getControlSumCents();
+        }
+        $this->groupHeader->setNumberOfTransactions($numberOfTransactions);
+        $this->groupHeader->setControlSumCents($controlSumCents);
     }
 
     /**

@@ -16,13 +16,13 @@ Root container for a `pain.001.*` credit transfer message. Wraps a `GroupHeader`
 public function __construct(GroupHeader $groupHeader)
 ```
 
-Inherited from `BaseTransferFile`. Holds the `GroupHeader` you pass in; aggregated counters (number of transactions, control sum) are accumulated on it as you call `addPaymentInformation`.
+Inherited from `BaseTransferFile`. Holds the `GroupHeader` you pass in; aggregated counters (number of transactions, control sum) are accumulated on it as you call `addPaymentInformation`, and recomputed from the attached payments when the file is rendered.
 
 ## Key methods
 
 ### `addPaymentInformation(PaymentInformation $paymentInformation): void`
 
-Force-sets `paymentMethod` to `TRF` on the payment (and restricts the valid set to `['TRF']`) before delegating to the parent's accumulator. Updating `$paymentInformation->getNumberOfTransactions()` and `getControlSumCents()` happens here — make sure you've called `addTransfer()` on the `PaymentInformation` before attaching it, otherwise the header totals will be wrong.
+Force-sets `paymentMethod` to `TRF` on the payment (and restricts the valid set to `['TRF']`) before delegating to the parent's accumulator. The payment's current number of transactions and control sum are added to the `GroupHeader` here. You can still call `addTransfer()` on the `PaymentInformation` after attaching it: `accept()` recomputes the header totals. Until then, the totals you read from `getGroupHeader()` don't include those later transfers.
 
 ### `getGroupHeader(): GroupHeader`
 
@@ -39,7 +39,7 @@ Runs as part of `accept(DomBuilder)` — you don't normally call it directly. En
 
 ### `accept(DomBuilderInterface $domBuilder): void`
 
-Inherited. Invokes `validate()`, then walks the file → group header → payment infos, dispatching to the builder.
+Inherited. Invokes `validate()`, sets the number of transactions and control sum on the `GroupHeader` to the sum of the attached payments, then walks the file → group header → payment infos, dispatching to the builder.
 
 ## Related
 

@@ -68,9 +68,9 @@ Banks use the `<MsgId>` value to detect re-submission of the same file. Two file
 
 In a direct debit amendment, `amendedDebtorAccount => true` signals that the debtor's bank account changed (combine with `originalDebtorIban`). `originalMandateId` signals that the mandate itself was reissued (e.g. signed afresh). The two flags carry different operational meaning at the receiving bank — combining them describes both kinds of change.
 
-## `setNumberOfTransactions` is usually wrong if you set it manually
+## `setNumberOfTransactions` and `setControlSumCents` are overwritten when rendering
 
-The DomBuilder writes the actual count when generating the XML. Setting `GroupHeader::setNumberOfTransactions` manually is for advanced cases (e.g. building the header without yet having attached all the payments). For 99% of flows, leave it alone.
+The transfer file recomputes the group header's number of transactions and control sum from its payments when generating the XML. Values you set manually with `GroupHeader::setNumberOfTransactions` or `setControlSumCents` don't reach the output, so leave them alone.
 
 ## Related
 

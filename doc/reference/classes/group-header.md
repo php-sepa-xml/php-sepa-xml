@@ -8,7 +8,7 @@ description: "Public surface of Digitick\\Sepa\\GroupHeader — constructor and 
 **Namespace:** `Digitick\Sepa\GroupHeader`
 **File:** `src/GroupHeader.php`
 
-Represents the `<GrpHdr>` block — one per ISO 20022 message. Carries the message-level identifiers and the aggregated counters (number of transactions, control sum) that the DomBuilder fills in as it walks the tree. You construct one explicitly when using the direct flow; the facades build a default `GroupHeader` for you (unless you use the `*WithGroupHeader` factory variant).
+Represents the `<GrpHdr>` block — one per ISO 20022 message. Carries the message-level identifiers and the aggregated counters (number of transactions, control sum) that the transfer file fills in from its payments. You construct one explicitly when using the direct flow; the facades build a default `GroupHeader` for you (unless you use the `*WithGroupHeader` factory variant).
 
 ## Constructor
 
@@ -28,11 +28,11 @@ public function __construct(
 
 ### `setControlSumCents(int $controlSumCents): void`
 
-Sets `<CtrlSum>` in cents. Normally populated automatically by `BaseTransferFile::addPaymentInformation` as you attach payments — only call this directly if you're building the header in isolation.
+Sets `<CtrlSum>` in cents. Populated automatically: `BaseTransferFile::addPaymentInformation` updates it as you attach payments, and `BaseTransferFile::accept` recomputes it from the attached payments when the file is rendered. A value you set by hand on a header that belongs to a transfer file is overwritten at that point — only call this directly if you're using the header without a transfer file.
 
 ### `setNumberOfTransactions(int $numberOfTransactions): void`
 
-Sets `<NbOfTxs>`. Same caveat as `setControlSumCents` — auto-populated under normal flows.
+Sets `<NbOfTxs>`. Same caveat as `setControlSumCents` — recomputed when the file is rendered, so a value set by hand is overwritten.
 
 ### `setInitiatingPartyId(string $initiatingPartyId): void` + `setInitiatingPartyIdentificationScheme(string $scheme): void`
 

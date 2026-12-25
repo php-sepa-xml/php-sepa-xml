@@ -61,7 +61,7 @@ $domBuilder = DomBuilderFactory::createDomBuilder($file, 'pain.001.001.09');
 $xml = $domBuilder->asXml();
 ```
 
-You can mutate `$transfer` and `$payment` between `addTransfer`/`addPaymentInformation` and `createDomBuilder`. After `createDomBuilder` returns, the DOM is built — mutations to source objects no longer affect output, but you can call `$domBuilder->asDoc()` to mutate the DOM directly and `asXml()` again.
+You can mutate `$transfer` and `$payment` between `addTransfer`/`addPaymentInformation` and `createDomBuilder`, including adding more transfers to `$payment`: the group header totals are computed when the DOM is built. After `createDomBuilder` returns, the DOM is built — mutations to source objects no longer affect output, but you can call `$domBuilder->asDoc()` to mutate the DOM directly and `asXml()` again.
 
 ## Heuristics
 
