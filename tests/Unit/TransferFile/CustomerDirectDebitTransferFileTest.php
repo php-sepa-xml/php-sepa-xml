@@ -239,6 +239,26 @@ class CustomerDirectDebitTransferFileTest extends TestCase
         $file->validate();
     }
 
+    public function testMandateIdWithSurroundingSpacesIsAcceptedAndWrittenUnchanged(): void
+    {
+        $payment = new PaymentInformation('pay1', 'DE88500105173441451911', 'DEUTDEFFXXX', 'Origin');
+        $payment->setSequenceType(PaymentInformation::S_ONEOFF);
+        $payment->setCreditorId('DE67ZZZ00000123456');
+        $transfer = new CustomerDirectDebitTransferInformation(100, 'DE40500105174181777145', 'Debtor', 'E2E-1');
+        $transfer->setBic('DEUTDEFF');
+        $transfer->setMandateId(' M1 ');
+        $transfer->setMandateSignDate(new DateTimeImmutable('2022-05-15'));
+        $payment->addTransfer($transfer);
+        $file = new CustomerDirectDebitTransferFile(new GroupHeader('MSG', 'Acme'));
+        $file->addPaymentInformation($payment);
+
+        $builder = new CustomerDirectDebitTransferDomBuilder('pain.008.001.08');
+        $file->accept($builder);
+
+        $this->assertSame([], $builder->getSchemaValidationErrors());
+        $this->assertStringContainsString('<MndtId> M1 </MndtId>', $builder->asXml());
+    }
+
     public function testValidFileStillRenders(): void
     {
         $payment = new PaymentInformation('pay1', 'DE88500105173441451911', 'DEUTDEFFXXX', 'Origin');
